@@ -21,6 +21,8 @@ export type Company = {
   loyaltyEnabled?: boolean; loyaltyPointsPer100?: number; loyaltyPointValue?: number; loyaltyMinRedeem?: number
   /** The owner's WhatsApp number: the day summary goes there in one click. */
   ownerPhone?: string | null
+  /** Simple mode: the menu leaves out pages a small shop rarely opens (they still open from links). */
+  simpleMode?: boolean
 }
 
 const billSwitches: { name: keyof Company; label: string; extra?: string }[] = [
@@ -33,7 +35,8 @@ const billSwitches: { name: keyof Company; label: string; extra?: string }[] = [
   { name: 'billShowInclusiveNote', label: '"Prices include GST" line', extra: 'When counter prices include GST.' },
 ]
 
-export const useCompany = () => useQuery({ queryKey: ['company'], queryFn: () => api.get<Company>('/admin/company'), staleTime: 300_000 })
+export const useCompany = (enabled = true) =>
+  useQuery({ queryKey: ['company'], queryFn: () => api.get<Company>('/admin/company'), staleTime: 300_000, enabled })
 
 export function CompanyPage() {
   const { message } = App.useApp()
@@ -68,6 +71,12 @@ export function CompanyPage() {
       )}
       <Form form={form} layout="vertical" onFinish={save} disabled={!can(P.AdminSettings)}>
         <Row gutter={16}>
+          <Col span={24}>
+            <Form.Item name="simpleMode" label="Simple mode" valuePropName="checked"
+              extra="On: the menu leaves out what a small shop rarely opens: quotations, sales and purchase orders, goods receipts, agents, price lists, units, bank reconciliation, fixed assets, chart of accounts, roles, branches, locations, the audit log, and stock transfers when there is one location. Turn it off to see everything. Save to apply.">
+              <Switch checkedChildren="On" unCheckedChildren="Off" />
+            </Form.Item>
+          </Col>
           <Col span={12}><Form.Item name="name" label="Shop / trade name" rules={[{ required: true }]}><Input /></Form.Item></Col>
           <Col span={12}><Form.Item name="legalName" label="Legal name (as in GST registration)"><Input /></Form.Item></Col>
           <Col span={8}><Form.Item name="gstin" label="GSTIN"><Input maxLength={15} style={{ textTransform: 'uppercase' }} /></Form.Item></Col>

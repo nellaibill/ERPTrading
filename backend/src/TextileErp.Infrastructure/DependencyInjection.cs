@@ -17,6 +17,7 @@ public static class DependencyInjection
                  ?? throw new InvalidOperationException("Connection string 'Default' is missing.");
         services.AddDbContext<AppDbContext>(o => Configure(o, cs));
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
+        services.AddSingleton(new DemoLogin(config.GetValue("Seed:DemoData", false)));
         return services;
     }
 
@@ -44,7 +45,10 @@ public static class DependencyInjection
         var seeder = scope.ServiceProvider.GetRequiredService<DataSeeder>();
         await seeder.SeedAsync(config["Seed:AdminPassword"] ?? "Admin@123");
         if (config.GetValue("Seed:DemoData", false))
+        {
             await seeder.SeedDemoDataAsync();
+            await seeder.EnsureDemoLoginAsync();
+        }
     }
 }
 

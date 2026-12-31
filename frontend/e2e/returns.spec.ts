@@ -40,7 +40,7 @@ test('part of a bill comes back as a credit voucher, which then pays towards the
     await scan.press('Enter')
   }
   await expect(page.locator('main .pos-net')).toHaveText('₹ 1,298.00')
-  await page.keyboard.press('F8')
+  await page.keyboard.press('F7')                                         // split payment: voucher + UPI
   const pay = page.getByRole('dialog', { name: 'Payment' })
   await pay.locator('.ant-select').first().click()
   await page.locator('.ant-select-item-option', { hasText: 'Credit voucher' }).click()

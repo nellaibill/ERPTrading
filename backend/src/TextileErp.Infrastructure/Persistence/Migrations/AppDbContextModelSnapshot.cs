@@ -476,6 +476,10 @@ namespace TextileErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("show_item_fields_on_bill");
 
+                    b.Property<bool>("SimpleMode")
+                        .HasColumnType("boolean")
+                        .HasColumnName("simple_mode");
+
                     b.Property<string>("StateCode")
                         .IsRequired()
                         .HasColumnType("text")

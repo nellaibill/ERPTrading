@@ -137,5 +137,28 @@ public partial class DataSeeder(IAppDbContext db, IPasswordHasher<User> hasher, 
         }
     }
 
+    /// <summary>A party only the demo data has: the demo sign-in is made only next to it.</summary>
+    public const string DemoMarkerParty = "Sample Weaving Mills";
+
+    /// <summary>
+    /// The demo shop's one-tap sign-in (see <see cref="DemoLogin"/>), added to demo databases made before it existed too.
+    /// Only where the sample data is, and only when the app runs with Seed:DemoData (the caller checks).
+    /// </summary>
+    public async Task EnsureDemoLoginAsync(CancellationToken ct = default)
+    {
+        if (!await db.Set<Party>().AnyAsync(p => p.Name == DemoMarkerParty, ct)) return;
+        if (await db.Set<User>().AnyAsync(u => u.Username == DemoLogin.Username, ct)) return;
+        var role = await db.Set<Role>().FirstAsync(r => r.Name == "Administrator", ct);
+        var branch = await db.Set<Branch>().OrderBy(b => b.Id).FirstAsync(ct);
+        var demo = new User
+        {
+            Username = DemoLogin.Username, FullName = DemoLogin.FullName, RoleId = role.Id, DefaultBranchId = branch.Id,
+            MustChangePassword = false, // every visitor signs in straight away
+        };
+        demo.PasswordHash = hasher.HashPassword(demo, DemoLogin.Password);
+        db.Set<User>().Add(demo);
+        await db.SaveChangesAsync(ct);
+    }
+
     private partial Task SeedMastersAsync(CancellationToken ct);
 }

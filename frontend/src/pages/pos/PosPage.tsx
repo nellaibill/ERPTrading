@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  Alert, App, Badge, Button, Card, Checkbox, Col, Descriptions, Drawer, Empty, Flex, Input, InputNumber, List, Modal, Row, Select, Space, Table, Tag, Typography,
+  Alert, App, Badge, Button, Card, Checkbox, Col, Collapse, Descriptions, Drawer, Empty, Flex, Grid, Input, InputNumber, List, Modal, Row, Select, Space, Table,
+  Tag, Typography,
 } from 'antd'
-import { DeleteOutlined, MinusOutlined, PauseCircleOutlined, PlusOutlined, PrinterOutlined, UnorderedListOutlined } from '@ant-design/icons'
+import {
+  CreditCardOutlined, DeleteOutlined, MinusOutlined, PauseCircleOutlined, PlusOutlined, PrinterOutlined, QrcodeOutlined, UnorderedListOutlined,
+  WalletOutlined,
+} from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { Link } from 'react-router'
@@ -15,7 +19,7 @@ import { LotSelect, type LotStock } from '../../components/LotSelect'
 import { VariantPicker, type VariantInfo } from '../../components/VariantPicker'
 import { money, qty, round2 } from '../../lib/format'
 import { useCompany } from '../admin/CompanyPage'
-import type { Payment, TradeDoc, TradeLine, TradeListRow } from '../docs/docMeta'
+import type { Payment, PaymentMode, TradeDoc, TradeLine, TradeListRow } from '../docs/docMeta'
 import { lineValue, zeroLines, zeroLinesText } from '../docs/docMeta'
 import { WhatsAppBillButton } from '../docs/BillExtras'
 import { useFeature } from '../../licence'
@@ -24,6 +28,13 @@ import { OpenShiftCard } from './ShiftsPage'
 import { PrintReceipt, TerminalChooser, usePosTerminal, type Terminal } from './posShared'
 
 const autoPrintKey = 'textile-erp-autoprint'
+
+/** One tap pays the whole bill in that mode and saves it. Split, credit, vouchers and points are in the payment window. */
+const quickPay: { mode: PaymentMode; label: string; icon: React.ReactNode }[] = [
+  { mode: 'Cash', label: 'Cash', icon: <WalletOutlined /> },
+  { mode: 'Upi', label: 'UPI', icon: <QrcodeOutlined /> },
+  { mode: 'Card', label: 'Card', icon: <CreditCardOutlined /> },
+]
 
 const blankBill = (t: Terminal): TradeDoc => ({
   id: 0, type: 'SalesInvoice', channel: 'Counter', date: dayjs().format('YYYY-MM-DD'), locationId: t.locationId, terminalId: t.id,
@@ -58,12 +69,18 @@ function Billing({ terminal }: { terminal: Terminal }) {
   const [printing, setPrinting] = useState<TradeDoc>()
   const [autoPrint, setAutoPrint] = useState(() => localStorage.getItem(autoPrintKey) !== 'off')
   const [fabric, setFabric] = useState<VariantInfo>()
+  const mobile = !(Grid.useBreakpoint().md ?? window.innerWidth >= 768)
   const seq = useRef(0)
   const canDiscount = can(P.PosDiscount)
   // Hold and recall is in the Gold plan.
   const canHold = useFeature()('hold-bills')
 
   const held = useQuery({ queryKey: ['pos-held', terminal.id], queryFn: () => api.get<TradeListRow[]>('/pos/held', { terminalId: terminal.id }) })
+  // Tap tiles: what this counter's location sold on most bills in the last 60 days.
+  const bestSellers = useQuery({
+    queryKey: ['pos-best-sellers', terminal.locationId], staleTime: 600_000,
+    queryFn: () => api.get<VariantInfo[]>('/pos/best-sellers', { locationId: terminal.locationId }),
+  })
   // Salesmen for the EMP column: each item can carry the salesman who sold it.
   const salesmen = useQuery({
     queryKey: ['pos-salesmen'], staleTime: 300_000,
@@ -128,24 +145,27 @@ function Billing({ terminal }: { terminal: Terminal }) {
     ? 'remove it, and ask for its price to be set under Items.'
     : 'remove them, and ask for their prices to be set under Items.') ?? preview
 
-  // Pay pressed while the totals are being recalculated (right after a scan) opens payment once they arrive.
-  const [payWhenReady, setPayWhenReady] = useState(false)
-  const openPay = useCallback(() => {
-    if (bill.lines.length === 0) return
+  // Cash / UPI / Card save the bill paid in full in that mode; 'window' opens the payment window (split, credit, points).
+  // Pressed while the totals are being recalculated (right after a scan), it goes ahead once they arrive.
+  const [pending, setPending] = useState<PaymentMode | 'window'>()
+  const settle = (how: PaymentMode | 'window') => how === 'window' ? setPaying(true) : checkout([{ mode: how, amount: bill.netAmount }], 0)
+  const pay = (how: PaymentMode | 'window') => {
+    if (bill.lines.length === 0 || busy) return
     if (blocker) return message.error(blocker)
-    if (!fresh) return setPayWhenReady(true)
-    setPaying(true)
-  }, [bill.lines.length, fresh, blocker, message])
+    if (!fresh) return setPending(how)
+    settle(how)
+  }
+  const openPay = () => pay('window')
   useEffect(() => {
-    if (!payWhenReady) return
+    if (!pending) return
     if (blocker || bill.lines.length === 0) {
-      setPayWhenReady(false)
+      setPending(undefined)
       if (blocker) message.error(blocker)
     } else if (fresh) {
-      setPayWhenReady(false)
-      setPaying(true)
+      setPending(undefined)
+      settle(pending)
     }
-  }, [payWhenReady, fresh, blocker, bill.lines.length, message])
+  }, [pending, fresh, blocker, bill.lines.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const hold = useCallback(async () => {
     if (bill.lines.length === 0) return
@@ -192,45 +212,94 @@ function Billing({ terminal }: { terminal: Terminal }) {
     }, 150)
   }
 
-  // Keyboard: F2 scan, F4 hold, F8 pay, F9 held bills.
+  // Keyboard: F2 scan, F4 hold, F7 payment window, F8 cash (paid in full, saved), F9 held bills.
+  const payRef = useRef(pay)
+  payRef.current = pay
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (paying || fabric) return
-      if (e.key === 'F8') { e.preventDefault(); openPay() }
+      if (e.key === 'F8') { e.preventDefault(); payRef.current('Cash') }
+      if (e.key === 'F7') { e.preventDefault(); payRef.current('window') }
       if (e.key === 'F4' && canHold) { e.preventDefault(); hold() }
       if (e.key === 'F9' && canHold) { e.preventDefault(); setHeldOpen(true) }
       if (e.key === 'F2') { e.preventDefault(); document.querySelector<HTMLInputElement>('.pos-scan input')?.focus() }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [paying, fabric, openPay, hold, canHold])
+  }, [paying, fabric, hold, canHold])
 
   const totalQty = bill.lines.reduce((s, l) => s + l.qty, 0)
   const net = fresh ? bill.netAmount : estimate
+  const tiles = bestSellers.data ?? []
+  const salesmanName = (salesmen.data?.items ?? []).find((x) => x.id === bill.salesmanId)?.name
+  const amount = (l: TradeLine) => l.lineTotal || round2(l.qty * l.rate * (1 - (l.discountPercent || 0) / 100))
+  const remove = (l: TradeLine) => removeLine(l.key)
 
   return (
-    <Row gutter={12}>
+    <Row gutter={12} className="pos-page">
       <Col xs={24} lg={16}>
         <Card size="small"
-          title={<Space>{terminal.name} <Tag>{terminal.locationName}</Tag>{bill.id > 0 && <Tag color="gold">Recalled held bill</Tag>}</Space>}
+          title={<Space>{terminal.name} {!mobile && <Tag>{terminal.locationName}</Tag>}{bill.id > 0 && <Tag color="gold">Recalled held bill</Tag>}</Space>}
           extra={
-            <Space>
+            <Space size={mobile ? 4 : 8}>
               {(canHold || (held.data?.length ?? 0) > 0) && (
-                <Badge count={held.data?.length ?? 0} size="small"><Button icon={<UnorderedListOutlined />} onClick={() => setHeldOpen(true)}>Held (F9)</Button></Badge>
+                <Badge count={held.data?.length ?? 0} size="small"><Button icon={<UnorderedListOutlined />} onClick={() => setHeldOpen(true)}>{mobile ? 'Held' : 'Held (F9)'}</Button></Badge>
               )}
               {can(P.PosReturn) && <Link to="/pos/returns"><Button>Returns</Button></Link>}
               <Link to="/pos/shifts"><Button>Shift</Button></Link>
             </Space>
           }
         >
-          <Flex gap={8} style={{ marginBottom: 8 }}>
+          <Flex gap={8} wrap style={{ marginBottom: 8 }}>
             <div className="pos-scan" style={{ flex: '0 0 300px' }}>
-              <ScanBox locationId={terminal.locationId} onScan={onScan} autoFocus placeholder="Scan barcode (F2)" style={{ height: 40 }} />
+              <ScanBox locationId={terminal.locationId} onScan={onScan} autoFocus={!mobile} placeholder="Scan barcode (F2)" style={{ height: 40 }} />
             </div>
-            <VariantPicker locationId={terminal.locationId} onSelect={onScan} style={{ flex: 1, height: 40 }} placeholder="Or search item by name / code" />
+            <VariantPicker locationId={terminal.locationId} onSelect={onScan} style={{ flex: '1 1 220px', minWidth: 0, height: 40 }} placeholder="Or search item by name / code" />
           </Flex>
+          {tiles.length > 0 && (
+            <div className="pos-tiles" aria-label="Best sellers">
+              {tiles.map((v) => (
+                <button key={v.variantId} type="button" className="pos-tile" onClick={() => onScan(v)} title={`${v.name} · ${v.sku}`}>
+                  <span className="pos-tile-name">{v.name}</span>
+                  <span className="pos-tile-price">₹{money(v.salePrice)}{v.trackLots ? ` / ${v.uom}` : ''}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {mobile ? (
+            <div>
+              {bill.lines.length === 0 && <Empty description="Scan or tap an item to start the bill" image={Empty.PRESENTED_IMAGE_SIMPLE} />}
+              {bill.lines.map((l) => (
+                <div key={l.key} className="pos-line">
+                  <Flex justify="space-between" gap={8}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 500 }}>{l.description} {l.lotNo && <Tag>Roll {l.lotNo}</Tag>}</div>
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        {l.sku}{l.stock !== undefined && l.stock !== null && <span style={{ color: l.qty > l.stock ? '#cf1322' : undefined }}> · stock {qty(l.stock)}</span>}
+                      </Typography.Text>
+                    </div>
+                    <Button type="text" danger icon={<DeleteOutlined />} aria-label="Remove" onClick={() => remove(l)} />
+                  </Flex>
+                  <Flex gap={6} align="center" wrap style={{ marginTop: 6 }}>
+                    <Space.Compact>
+                      {!l.trackLots && <Button icon={<MinusOutlined />} aria-label="Less" onClick={() => l.qty > 1 ? setLine(l.key, { qty: l.qty - 1 }) : remove(l)} />}
+                      <InputNumber value={l.qty} min={0} precision={l.trackLots ? 2 : 0} style={{ width: 64 }} inputMode="decimal" controls={false}
+                        onChange={(v) => setLine(l.key, { qty: v ?? 0 })} />
+                      {!l.trackLots && <Button icon={<PlusOutlined />} aria-label="More" onClick={() => setLine(l.key, { qty: l.qty + 1 })} />}
+                    </Space.Compact>
+                    {canDiscount
+                      ? <InputNumber value={l.rate} min={0} precision={2} prefix="₹" style={{ width: 110 }} inputMode="decimal" controls={false} aria-label="Rate"
+                          status={lineValue(l) <= 0 ? 'error' : undefined} onChange={(v) => setLine(l.key, { rate: v ?? 0 })} />
+                      : <Typography.Text type={lineValue(l) <= 0 ? 'danger' : undefined}>× ₹{money(l.rate)}</Typography.Text>}
+                    <span className="num" style={{ marginLeft: 'auto', fontWeight: 600 }}>₹{money(amount(l))}</span>
+                  </Flex>
+                </div>
+              ))}
+            </div>
+          ) : (
           <Table<TradeLine>
-            className="pos-lines" size="small" rowKey="key" dataSource={bill.lines} pagination={false} scroll={{ x: 760, y: 'calc(100vh - 330px)' }}
+            className="pos-lines" size="small" rowKey="key" dataSource={bill.lines} pagination={false}
+            scroll={{ x: 760, y: tiles.length ? 'calc(100vh - 400px)' : 'calc(100vh - 330px)' }}
             locale={{ emptyText: <Empty description="Scan an item to start the bill" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
             columns={[
               { title: '#', width: 36, render: (_, __, i) => bill.lines.length - i },
@@ -278,20 +347,26 @@ function Billing({ terminal }: { terminal: Terminal }) {
               { title: '', width: 36, render: (_, l) => <Button size="small" type="text" danger icon={<DeleteOutlined />} aria-label="Remove" onClick={() => removeLine(l.key)} /> },
             ]}
           />
+          )}
         </Card>
       </Col>
 
       <Col xs={24} lg={8}>
-        <Card size="small" title="Customer">
+        <Card size="small" title="Customer" style={mobile ? { marginTop: 12 } : undefined}>
           <Space orientation="vertical" style={{ width: '100%' }}>
             <Flex gap={8}>
-              <Input placeholder="Mobile" value={bill.partyPhone} onChange={(e) => setBill({ ...bill, partyPhone: e.target.value })} style={{ width: 150 }} maxLength={15} />
+              <Input placeholder="Mobile" value={bill.partyPhone} inputMode="tel" onChange={(e) => setBill({ ...bill, partyPhone: e.target.value })} style={{ width: 150 }} maxLength={15} />
               <Input placeholder="Name (optional)" value={bill.partyId ? undefined : bill.partyName} disabled={!!bill.partyId} onChange={(e) => setBill({ ...bill, partyName: e.target.value })} />
             </Flex>
             <EntitySelect url="/masters/parties" params={{ type: 'Customer' }} value={bill.partyId} placeholder="Registered customer (for credit / GST bill)"
               onChange={(v) => setBill({ ...bill, partyId: v })} />
-            <EntitySelect url="/masters/salesmen" value={bill.salesmanId} placeholder="Salesman" onChange={(v) => setBill({ ...bill, salesmanId: v })} />
           </Space>
+          {/* Rarely changed at the counter: folded away, with what is chosen shown on the fold. */}
+          <Collapse ghost size="small" style={{ marginTop: 4, marginInline: -8 }} items={[{
+            key: 'more',
+            label: <Typography.Text type="secondary">Salesman for the bill: {salesmanName ?? 'none'}</Typography.Text>,
+            children: <EntitySelect url="/masters/salesmen" value={bill.salesmanId} placeholder="Salesman" onChange={(v) => setBill({ ...bill, salesmanId: v })} />,
+          }]} />
         </Card>
 
         <Card size="small" style={{ marginTop: 12 }}>
@@ -310,20 +385,42 @@ function Billing({ terminal }: { terminal: Terminal }) {
           />
           <div className="pos-net" style={{ margin: '8px 0', opacity: fresh ? 1 : 0.5 }}>₹ {money(net)}</div>
           {blocker && bill.lines.length > 0 && <Alert type="error" title={blocker} style={{ marginBottom: 8 }} />}
-          <Button type="primary" size="large" block disabled={bill.lines.length === 0} loading={payWhenReady} onClick={openPay} style={{ height: 56, fontSize: 20 }}>Pay (F8)</Button>
-          <Flex gap={8} style={{ marginTop: 8 }}>
-            {canHold && <Button block icon={<PauseCircleOutlined />} disabled={bill.lines.length === 0} onClick={hold}>Hold (F4)</Button>}
+          <Typography.Text type="secondary">Paid in full by</Typography.Text>
+          <div className="pos-quick-pay" style={{ marginTop: 4 }}>
+            {quickPay.map((q, i) => (
+              <Button key={q.mode} type={i === 0 ? 'primary' : 'default'} icon={q.icon} disabled={bill.lines.length === 0 || busy}
+                loading={(busy && !paying && i === 0) || pending === q.mode} onClick={() => pay(q.mode)}>
+                {q.label}{i === 0 && !mobile ? ' (F8)' : ''}
+              </Button>
+            ))}
+          </div>
+          <Button type="link" style={{ paddingInline: 0, marginTop: 4 }} disabled={bill.lines.length === 0} loading={pending === 'window'} onClick={openPay}>
+            Split, part credit, voucher or points{mobile ? '' : ' (F7)'}
+          </Button>
+          <Flex gap={8} style={{ marginTop: 4 }}>
+            {canHold && <Button block icon={<PauseCircleOutlined />} disabled={bill.lines.length === 0} onClick={hold}>{mobile ? 'Hold' : 'Hold (F4)'}</Button>}
             <Button block danger disabled={bill.lines.length === 0} onClick={() => Modal.confirm({ title: 'Clear this bill?', onOk: clear })}>Clear</Button>
           </Flex>
-          <Flex justify="space-between" align="center" style={{ marginTop: 12 }}>
-            <Checkbox checked={autoPrint} onChange={(e) => { setAutoPrint(e.target.checked); localStorage.setItem(autoPrintKey, e.target.checked ? 'on' : 'off') }}>Print receipt</Checkbox>
-            {last && <Space size={4}>
-              <Button size="small" icon={<PrinterOutlined />} onClick={() => printBill(last)}>Reprint {last.docNo}</Button>
-              <WhatsAppBillButton doc={last} shopName={company?.name} small />
-            </Space>}
-          </Flex>
+          <Checkbox style={{ marginTop: 12 }} checked={autoPrint}
+            onChange={(e) => { setAutoPrint(e.target.checked); localStorage.setItem(autoPrintKey, e.target.checked ? 'on' : 'off') }}>
+            Print the receipt as soon as the bill is saved
+          </Checkbox>
+          {last && <Flex gap={4} wrap style={{ marginTop: 8 }}>
+            <Button size="small" icon={<PrinterOutlined />} onClick={() => printBill(last)}>Reprint {last.docNo}</Button>
+            <WhatsAppBillButton doc={last} shopName={company?.name} small />
+          </Flex>}
         </Card>
       </Col>
+
+      {mobile && bill.lines.length > 0 && !paying && (
+        <div className="pos-mobile-bar">
+          <div>
+            <div style={{ fontSize: 12, color: 'var(--muted)' }}>{bill.lines.length} item{bill.lines.length > 1 ? 's' : ''} · to pay</div>
+            <div className="pos-mobile-total" style={{ opacity: fresh ? 1 : 0.5 }}>₹ {money(net)}</div>
+          </div>
+          <Button type="primary" size="large" icon={<WalletOutlined />} loading={busy || pending === 'Cash'} onClick={() => pay('Cash')}>Cash · Save</Button>
+        </div>
+      )}
 
       <PaymentModal open={paying} net={bill.netAmount} allowCredit={!!bill.partyId} phone={bill.partyPhone} busy={busy} onCancel={() => setPaying(false)} onConfirm={checkout} />
       <FabricModal variant={fabric} locationId={terminal.locationId} onCancel={() => setFabric(undefined)}

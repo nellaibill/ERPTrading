@@ -19,9 +19,9 @@ public class ItemValidator : AbstractValidator<ItemDto>
     public ItemValidator()
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(150);
-        RuleFor(x => x.HsnCode).NotEmpty().Matches("^[0-9]{4,8}$").WithMessage("HSN code must be 4 to 8 digits.");
+        // The short form leaves the HSN code and unit blank: the service takes them from the category (see ItemService).
+        RuleFor(x => x.HsnCode).Matches("^[0-9]{4,8}$").When(x => !string.IsNullOrWhiteSpace(x.HsnCode)).WithMessage("HSN code must be 4 to 8 digits.");
         RuleFor(x => x.CategoryId).GreaterThan(0).WithMessage("Choose a category.");
-        RuleFor(x => x.UomId).GreaterThan(0).WithMessage("Choose a unit.");
         RuleFor(x => x.TaxGroupId).GreaterThan(0).WithMessage("Choose a tax group.");
         RuleFor(x => x.Variants).NotEmpty().WithMessage("Add at least one variant.");
         RuleFor(x => x.Field1).MaximumLength(100);
@@ -69,13 +69,15 @@ public class ItemService(IAppDbContext db, IEnumerable<IValidator<ItemDto>> v, A
             : d.Code.Trim().ToUpperInvariant();
         await EnsureUniqueAsync(x => x.Code == code, e.Id, "code", "This item code is in use.", ct);
 
+        var (hsn, uomId) = await FillFromCategoryAsync(d, ct);
+
         e.Code = code;
         e.Name = d.Name.Trim();
-        (e.Description, e.CategoryId, e.BrandId, e.Material, e.HsnCode) = (d.Description, d.CategoryId, d.BrandId, d.Material, d.HsnCode.Trim());
+        (e.Description, e.CategoryId, e.BrandId, e.Material, e.HsnCode) = (d.Description, d.CategoryId, d.BrandId, d.Material, hsn);
         static string? Detail(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
         (e.Field1, e.Field2, e.Field3) = (Detail(d.Field1), Detail(d.Field2), Detail(d.Field3));
         if (d.TrackLots && !e.TrackLots) licence.RequireFeature(AllBiz.Licensing.LicencePlans.Keys.RollsLots);
-        (e.UomId, e.TaxGroupId, e.Kind, e.TrackLots, e.ReorderLevel, e.IsActive) = (d.UomId, d.TaxGroupId, d.Kind, d.TrackLots, d.ReorderLevel, d.IsActive);
+        (e.UomId, e.TaxGroupId, e.Kind, e.TrackLots, e.ReorderLevel, e.IsActive) = (uomId, d.TaxGroupId, d.Kind, d.TrackLots, d.ReorderLevel, d.IsActive);
 
         var combos = d.Variants.Select(x => $"{x.Size?.Trim().ToUpperInvariant()}|{x.Color?.Trim().ToUpperInvariant()}").ToList();
         if (combos.Distinct().Count() != combos.Count) throw new DomainException("Two variants have the same size and colour.");
@@ -111,6 +113,32 @@ public class ItemService(IAppDbContext db, IEnumerable<IValidator<ItemDto>> v, A
         var clash = await Db.Set<ItemVariant>().Where(x => x.ItemId != e.Id && (skus.Contains(x.Sku) || barcodes.Contains(x.Barcode)))
             .Select(x => x.Sku).FirstOrDefaultAsync(ct);
         if (clash is not null) throw new DomainException($"SKU or barcode is already used by another item ({clash}).");
+    }
+
+    /// <summary>
+    /// The short "new item" form leaves the HSN code and unit blank. The HSN is the one most items of the category use;
+    /// the unit too, else metres for fabric and pieces for the rest.
+    /// </summary>
+    private async Task<(string Hsn, long UomId)> FillFromCategoryAsync(ItemDto d, CancellationToken ct)
+    {
+        var hsn = d.HsnCode?.Trim() ?? "";
+        if (hsn.Length == 0)
+            hsn = await Db.Set<Item>().AsNoTracking().Where(x => x.CategoryId == d.CategoryId && x.HsnCode != "")
+                .GroupBy(x => x.HsnCode).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).Select(g => g.Key).FirstOrDefaultAsync(ct) ?? "";
+        if (hsn.Length == 0)
+            throw new DomainException("Enter the HSN code (under More details): no other item in this category has one yet.");
+
+        var uomId = d.UomId;
+        if (uomId <= 0)
+            uomId = await Db.Set<Item>().AsNoTracking().Where(x => x.CategoryId == d.CategoryId && x.Kind == d.Kind)
+                .GroupBy(x => x.UomId).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).Select(g => g.Key).FirstOrDefaultAsync(ct);
+        if (uomId <= 0)
+        {
+            var unit = d.Kind == ItemKind.Fabric ? "MTR" : "PCS";
+            uomId = await Db.Set<Uom>().AsNoTracking().Where(u => u.Code == unit).Select(u => u.Id).FirstOrDefaultAsync(ct);
+        }
+        if (uomId <= 0) throw new DomainException("Choose a unit (under More details).");
+        return (hsn, uomId);
     }
 
     private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

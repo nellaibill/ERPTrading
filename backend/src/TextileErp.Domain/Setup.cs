@@ -67,6 +67,13 @@ public class Company : AuditableEntity
     /// <summary>The owner's WhatsApp number (10 digits): the day summary goes there in one click.</summary>
     public string? OwnerPhone { get; set; }
 
+    /// <summary>
+    /// Simple mode (the default, existing shops too): the menu leaves out what a small shop rarely opens (quotations,
+    /// sales and purchase orders, goods receipts, agents, price lists, units, bank reconciliation, fixed assets, chart
+    /// of accounts, roles, branches, locations, audit log). The pages still open from links; Company settings turns it off.
+    /// </summary>
+    public bool SimpleMode { get; set; } = true;
+
     public IEnumerable<(string Label, string Value)> ItemDetails(Item i) =>
         new[] { (ItemField1, i.Field1), (ItemField2, i.Field2), (ItemField3, i.Field3) }
             .Where(x => !string.IsNullOrWhiteSpace(x.Item1) && !string.IsNullOrWhiteSpace(x.Item2)).Select(x => (x.Item1!, x.Item2!));

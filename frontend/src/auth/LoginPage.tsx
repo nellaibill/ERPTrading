@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Alert, Button, Card, Form, Input, Typography } from 'antd'
 import { LockOutlined, UserOutlined } from '@ant-design/icons'
 import { Navigate, useLocation, useNavigate } from 'react-router'
+import { useQuery } from '@tanstack/react-query'
 import { api } from '../api/client'
 import { errorText } from '../components/forms'
 import { useAuth, type AuthResponse } from './store'
@@ -12,6 +13,14 @@ export default function LoginPage() {
   const { user, setSession } = useAuth()
   const [error, setError] = useState<string>()
   const [loading, setLoading] = useState(false)
+  // The demo shop says so, and its sign-in is filled in: one tap to look around.
+  const status = useQuery({ queryKey: ['login-status'], queryFn: () => api.get<{ demo: boolean }>('/auth/status'), enabled: !user, retry: false })
+  const demo = !!status.data?.demo
+  const [form] = Form.useForm()
+  // Filled in only if nobody has started typing yet.
+  useEffect(() => {
+    if (demo && !form.isFieldsTouched()) form.setFieldsValue({ username: 'demo', password: 'demo' })
+  }, [demo, form])
 
   if (user) return <Navigate to="/" replace />
 
@@ -35,10 +44,12 @@ export default function LoginPage() {
           Textile ERP
         </Typography.Title>
         <Typography.Paragraph type="secondary">Sign in to continue</Typography.Paragraph>
+        {demo && <Alert type="info" showIcon style={{ marginBottom: 16 }} title="Demo shop"
+          description="The demo sign-in is filled in. Tap Sign in to look around; nothing here is real." />}
         {error && <Alert type="error" title={error} showIcon style={{ marginBottom: 16 }} />}
-        <Form layout="vertical" onFinish={submit} requiredMark={false}>
+        <Form form={form} layout="vertical" onFinish={submit} requiredMark={false}>
           <Form.Item name="username" label="Username" rules={[{ required: true }]}>
-            <Input prefix={<UserOutlined />} autoFocus autoComplete="username" />
+            <Input prefix={<UserOutlined />} autoFocus autoComplete="username" autoCapitalize="none" />
           </Form.Item>
           <Form.Item name="password" label="Password" rules={[{ required: true }]}>
             <Input.Password prefix={<LockOutlined />} autoComplete="current-password" />

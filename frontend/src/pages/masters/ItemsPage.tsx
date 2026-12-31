@@ -168,27 +168,27 @@ export function ItemsPage() {
 
 /** The item form's fields; with qtyLabel, the sizes grid also asks how many are in hand (quick entry from stock screens). */
 export function itemFields(company: Company | undefined, qtyLabel?: string): Field[] {
+  // Short form: what every item needs on top, the rest under "More details". Code, HSN and unit left blank are
+  // filled in when saved: the next item code, and the HSN and unit most items of the category use.
   return [
     { name: 'name', label: 'Item name', required: true, span: 12 },
-    { name: 'code', label: 'Code', span: 6, extra: 'Blank = automatic' },
+    { name: 'categoryId', label: 'Category', type: 'entity', url: '/masters/categories', required: true, span: 6 },
     { name: 'kind', label: 'Sold as', type: 'select', span: 6, required: true, options: [
       { value: 'Piece', label: 'Pieces (saree, dhoti, garment)' }, { value: 'Fabric', label: 'Fabric by length' }] },
-    { name: 'categoryId', label: 'Category', type: 'entity', url: '/masters/categories', required: true, span: 6 },
-    { name: 'brandId', label: 'Brand', type: 'entity', url: '/masters/brands', span: 6 },
-    { name: 'material', label: 'Material', span: 6, placeholder: 'Cotton, silk, polyester…' },
-    { name: 'hsnCode', label: 'HSN code', required: true, span: 6 },
-    { name: 'uomId', label: 'Unit', type: 'entity', url: '/masters/uoms', labelOf: (r) => `${r.code} - ${r.name}`, required: true, span: 6 },
     { name: 'taxGroupId', label: 'GST', type: 'entity', url: '/masters/tax-groups', required: true, span: 6 },
-    { name: 'reorderLevel', label: 'Reorder level', type: 'number', min: 0, precision: 3, span: 6 },
-    {
-      name: 'flags', label: 'Options', type: 'custom', span: 6,
-      render: () => <ItemFlags />,
-    },
-    // The shop's own extra details, named in Company & settings.
+    // The shop's own extra details, named in Company & settings: the owner asked for them, so they stay on top.
     ...(['itemField1', 'itemField2', 'itemField3'] as const).flatMap((k, i) => company?.[k]
       ? [{ name: `field${i + 1}`, label: company[k]!, span: 6, maxLength: 100 }] : []),
-    { name: 'description', label: 'Description', type: 'textarea', span: 24 },
     { name: 'variants', label: 'Sizes, colours and prices', type: 'custom', span: 24, render: (form) => <VariantsEditor form={form} qtyLabel={qtyLabel} /> },
+    { name: 'code', label: 'Item code', span: 6, extra: 'Blank = automatic', more: true },
+    { name: 'hsnCode', label: 'HSN code', span: 6, extra: 'Blank = as other items in the category', more: true },
+    { name: 'uomId', label: 'Unit', type: 'entity', url: '/masters/uoms', labelOf: (r) => `${r.code} - ${r.name}`, span: 6,
+      extra: 'Blank = as other items in the category', more: true },
+    { name: 'brandId', label: 'Brand', type: 'entity', url: '/masters/brands', span: 6, more: true },
+    { name: 'material', label: 'Material', span: 6, placeholder: 'Cotton, silk, polyester…', more: true },
+    { name: 'reorderLevel', label: 'Reorder level', type: 'number', min: 0, precision: 3, span: 6, more: true },
+    { name: 'flags', label: 'Options', type: 'custom', span: 12, render: () => <ItemFlags />, more: true },
+    { name: 'description', label: 'Description', type: 'textarea', span: 24, more: true },
   ]
 }
 

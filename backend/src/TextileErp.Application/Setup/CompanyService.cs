@@ -12,7 +12,7 @@ public record CompanyDto(string Name, string? LegalName, string? Gstin, string S
     bool BillShowBiller = true, bool BillShowSalesman = true, bool BillShowItemCode = false, bool BillShowHsn = true,
     bool BillShowLineTax = false, bool BillHsnSummary = true, bool BillShowInclusiveNote = true, string? BillCopyLabel = null,
     bool LoyaltyEnabled = false, decimal LoyaltyPointsPer100 = 1, decimal LoyaltyPointValue = 1, int LoyaltyMinRedeem = 100,
-    string? OwnerPhone = null);
+    string? OwnerPhone = null, bool SimpleMode = true);
 
 public class CompanyValidator : AbstractValidator<CompanyDto>
 {
@@ -70,7 +70,7 @@ public class CompanyService(IAppDbContext db, IValidator<CompanyDto> validator, 
             c.AllowNegativeStock, c.RoundOffTotals, c.PosPriceIncludesTax, c.InvoiceFooter, c.BankDetails, c.ItemField1, c.ItemField2, c.ItemField3,
             c.ShowItemFieldsOnBill, c.Tagline, c.LogoDataUrl, c.UpiId, c.ReceiptWidthMm, c.BillShowBiller, c.BillShowSalesman,
             c.BillShowItemCode, c.BillShowHsn, c.BillShowLineTax, c.BillHsnSummary, c.BillShowInclusiveNote, c.BillCopyLabel,
-            c.LoyaltyEnabled, c.LoyaltyPointsPer100, c.LoyaltyPointValue, c.LoyaltyMinRedeem, c.OwnerPhone);
+            c.LoyaltyEnabled, c.LoyaltyPointsPer100, c.LoyaltyPointValue, c.LoyaltyMinRedeem, c.OwnerPhone, c.SimpleMode);
     }
 
     /// <summary>The company row, read without tracking. Used for settings during posting.</summary>
@@ -97,6 +97,7 @@ public class CompanyService(IAppDbContext db, IValidator<CompanyDto> validator, 
         if (d.LoyaltyEnabled) (c.LoyaltyPointsPer100, c.LoyaltyPointValue) = (d.LoyaltyPointsPer100, d.LoyaltyPointValue);
         c.LoyaltyMinRedeem = d.LoyaltyMinRedeem;
         c.OwnerPhone = Mobile.Normalise(d.OwnerPhone);
+        c.SimpleMode = d.SimpleMode;
 
         // Branches without their own state/GSTIN follow the company.
         foreach (var b in await db.Set<Branch>().Where(b => b.StateCode == "" || b.Gstin == null).ToListAsync(ct))

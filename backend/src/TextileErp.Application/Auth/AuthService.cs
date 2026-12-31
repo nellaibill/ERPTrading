@@ -3,6 +3,7 @@ using System.Text;
 using AllBiz.Licensing;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using TextileErp.Application.Setup;
 using TextileErp.Domain;
 
 namespace TextileErp.Application.Auth;
@@ -15,8 +16,13 @@ public record UserProfile(long Id, string Username, string FullName, string Role
     BranchRef[] Branches, long DefaultBranchId, bool MustChangePassword);
 public record AuthResponse(string AccessToken, string RefreshToken, DateTime ExpiresAt, UserProfile User);
 
-public class AuthService(IAppDbContext db, ITokenService tokens, IPasswordHasher<User> hasher, ICurrentUser current, LicenceService licence)
+public class AuthService(IAppDbContext db, ITokenService tokens, IPasswordHasher<User> hasher, ICurrentUser current, LicenceService licence,
+    DemoLogin demo)
 {
+    /// <summary>For the login screen, before anyone signs in: is this the demo shop with its one-tap sign-in?</summary>
+    public async Task<LoginStatus> StatusAsync(CancellationToken ct) =>
+        new(demo.DemoData && await db.Set<User>().AnyAsync(u => u.Username == DemoLogin.Username && u.IsActive, ct));
+
     /// <param name="deviceKey">The device signing in, counted against the plan's devices (null: not counted).</param>
     public async Task<AuthResponse> LoginAsync(LoginRequest req, CancellationToken ct, string? deviceKey = null)
     {
@@ -65,6 +71,7 @@ public class AuthService(IAppDbContext db, ITokenService tokens, IPasswordHasher
     {
         var id = current.RequireUserId();
         var user = await db.Set<User>().FirstAsync(u => u.Id == id, ct);
+        demo.RefuseChange(user);
         if (hasher.VerifyHashedPassword(user, user.PasswordHash, req.CurrentPassword) == PasswordVerificationResult.Failed)
             throw new DomainException("The current password is not correct.");
         PasswordRules.Check(req.NewPassword);

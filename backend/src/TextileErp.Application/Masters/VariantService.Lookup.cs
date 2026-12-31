@@ -38,6 +38,32 @@ public partial class VariantService
         return list.Select(v => v with { Stock = stock.GetValueOrDefault(v.VariantId) }).ToList();
     }
 
+    /// <summary>
+    /// The counter's tap tiles: the sizes and colours sold on the most counter bills at this location in the last 60 days
+    /// (cancelled bills left out), with the stock there. Fabric sold by length is included: a tap asks for the length.
+    /// </summary>
+    public async Task<List<VariantInfo>> BestSellersAsync(long locationId, int take, CancellationToken ct)
+    {
+        var from = IndiaTime.Today.AddDays(-60);
+        var top = await db.Set<TradeLine>().AsNoTracking()
+            .Where(l => l.Document!.Type == DocType.SalesInvoice && l.Document.Channel == SalesChannel.Counter
+                        && l.Document.Status == DocStatus.Posted && l.Document.LocationId == locationId && l.Document.Date >= from
+                        && l.Variant!.IsActive && l.Variant.Item!.IsActive)
+            .GroupBy(l => l.VariantId)
+            // Bills, not quantity: metres of fabric would otherwise outrank pieces.
+            .Select(g => new { VariantId = g.Key, Bills = g.Select(l => l.TradeDocumentId).Distinct().Count(), Qty = g.Sum(l => l.Qty) })
+            .OrderByDescending(x => x.Bills).ThenByDescending(x => x.Qty).ThenBy(x => x.VariantId)
+            .Take(Math.Clamp(take, 1, 16))
+            .Select(x => x.VariantId)
+            .ToListAsync(ct);
+        if (top.Count == 0) return [];
+        var infos = await GetManyAsync(top, ct);
+        var stock = await db.Set<StockBalance>().Where(b => b.LocationId == locationId && top.Contains(b.VariantId))
+            .GroupBy(b => b.VariantId).Select(g => new { g.Key, Qty = g.Sum(b => b.Quantity) })
+            .ToDictionaryAsync(x => x.Key, x => x.Qty, ct);
+        return infos.Select(v => v with { Stock = stock.GetValueOrDefault(v.VariantId) }).OrderBy(v => top.IndexOf(v.VariantId)).ToList();
+    }
+
     private async Task<decimal> StockAsync(long variantId, long locationId, long? lotId, CancellationToken ct) =>
         await db.Set<StockBalance>().Where(b => b.VariantId == variantId && b.LocationId == locationId && (lotId == null || b.LotId == lotId))
             .SumAsync(b => (decimal?)b.Quantity, ct) ?? 0;

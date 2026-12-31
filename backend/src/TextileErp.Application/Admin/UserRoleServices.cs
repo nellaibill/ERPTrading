@@ -23,7 +23,7 @@ public class UserValidator : AbstractValidator<UserDto>
 }
 
 public class UserService(IAppDbContext db, IEnumerable<IValidator<UserDto>> validators, IPasswordHasher<User> hasher, ICurrentUser current,
-    AllBiz.Licensing.LicenceService licence)
+    AllBiz.Licensing.LicenceService licence, Setup.DemoLogin demo)
     : CrudService<User, UserDto>(db, validators)
 {
     protected override string EntityName => "User";
@@ -36,6 +36,7 @@ public class UserService(IAppDbContext db, IEnumerable<IValidator<UserDto>> vali
 
     protected override async Task ApplyAsync(User u, UserDto dto, bool isNew, CancellationToken ct)
     {
+        if (!isNew) demo.RefuseChange(u);
         var username = dto.Username.Trim().ToLowerInvariant();
         await EnsureUniqueAsync(x => x.Username == username, u.Id, nameof(dto.Username), "This username is taken.", ct);
         if (u.Id == current.UserId && !dto.IsActive) throw new DomainException("You cannot disable your own account.");
@@ -59,8 +60,11 @@ public class UserService(IAppDbContext db, IEnumerable<IValidator<UserDto>> vali
         }
     }
 
-    protected override Task BeforeDeleteAsync(User u, CancellationToken ct) =>
-        u.Id == current.UserId ? throw new DomainException("You cannot delete your own account.") : Task.CompletedTask;
+    protected override Task BeforeDeleteAsync(User u, CancellationToken ct)
+    {
+        demo.RefuseChange(u);
+        return u.Id == current.UserId ? throw new DomainException("You cannot delete your own account.") : Task.CompletedTask;
+    }
 }
 
 public record RoleDto(long Id, string Name, string? Description, List<string> Permissions, bool IsSystem, uint Version) : IVersioned;

@@ -86,8 +86,20 @@ export default function App() {
     <ConfigProvider
       locale={enGB}
       theme={{
-        token: { colorPrimary: '#6d28d9', borderRadius: 6, fontSize: 14 },
-        components: { Table: { cellPaddingBlockSM: 6 } },
+        // Light and calm: white surfaces, soft grey page, thin borders, one teal accent (see app-theme.css).
+        token: {
+          colorPrimary: '#0f857a', colorInfo: '#0f857a', colorLink: '#0f857a', borderRadius: 8, fontSize: 14,
+          colorBgLayout: '#f6f7f9', colorBorderSecondary: '#e9edf2', colorInfoBg: '#eef8f6', colorInfoBorder: '#cde8e3',
+        },
+        components: {
+          Table: { cellPaddingBlockSM: 6, headerBg: '#f8fafc' },
+          Layout: { siderBg: '#ffffff', headerBg: '#ffffff' },
+          Menu: {
+            itemBg: 'transparent', subMenuItemBg: 'transparent', itemColor: '#334155', itemHoverBg: '#f3f5f7',
+            itemSelectedBg: '#e8f5f3', itemSelectedColor: '#0f857a', itemBorderRadius: 8,
+          },
+          Card: { borderRadiusLG: 12 },
+        },
       }}
     >
       <AntApp>

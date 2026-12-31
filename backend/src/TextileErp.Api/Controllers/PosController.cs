@@ -15,7 +15,7 @@ public class PosTerminalsController(PosTerminalService service, ICurrentUser use
 }
 
 [Route("api/v1/pos")]
-public class PosController(PosService pos, ICurrentUser user) : ApiController
+public class PosController(PosService pos, Application.Masters.VariantService variants, ICurrentUser user) : ApiController
 {
     private void CanUseCounter()
     {
@@ -52,6 +52,14 @@ public class PosController(PosService pos, ICurrentUser user) : ApiController
 
     [HttpPost("shifts/{id:long}/close")]
     public Task<ShiftReport> Close(long id, CloseShiftRequest r, CancellationToken ct) => pos.CloseShiftAsync(id, r, ct);
+
+    /// <summary>The billing screen's tap tiles: what this counter's location sold on most bills in the last 60 days.</summary>
+    [HttpGet("best-sellers")]
+    public Task<List<Application.Masters.VariantInfo>> BestSellers([FromQuery] long locationId, [FromQuery] int take = 8, CancellationToken ct = default)
+    {
+        CanUseCounter();
+        return variants.BestSellersAsync(locationId, take, ct);
+    }
 
     /// <summary>Saves and posts a counter bill or return in one step.</summary>
     [HttpPost("checkout")]

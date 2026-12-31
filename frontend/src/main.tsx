@@ -4,6 +4,7 @@ import dayjs from 'dayjs'
 import customParseFormat from 'dayjs/plugin/customParseFormat'
 import App from './App'
 import './styles.css'
+import './app-theme.css'
 
 dayjs.extend(customParseFormat)
 

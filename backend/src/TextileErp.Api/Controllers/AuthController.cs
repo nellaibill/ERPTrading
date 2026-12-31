@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using TextileErp.Application.Auth;
+using TextileErp.Application.Setup;
 
 namespace TextileErp.Api.Controllers;
 
@@ -21,6 +22,10 @@ public class AuthController(AuthService auth) : ApiController
         await auth.LogoutAsync(req, ct, LicenceGate.DeviceKey(HttpContext));
         return NoContent();
     }
+
+    /// <summary>Before sign-in: whether this is the demo shop, so the login screen fills in the demo sign-in.</summary>
+    [AllowAnonymous, HttpGet("status")]
+    public Task<LoginStatus> Status(CancellationToken ct) => auth.StatusAsync(ct);
 
     [HttpGet("me")]
     public Task<UserProfile> Me(CancellationToken ct) => auth.MeAsync(ct);

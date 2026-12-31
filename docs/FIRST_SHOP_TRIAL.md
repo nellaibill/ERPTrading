@@ -33,7 +33,8 @@ On the developer PC:
 ## 3. Shop setup
 
 - [ ] **Administration → Company & settings**: everything from section 1, the counter receipt paper (80 or 58 mm),
-      the Shop UPI ID and the Owner's WhatsApp.
+      the Shop UPI ID and the Owner's WhatsApp. Leave **Simple mode** on unless the shop uses orders, price lists or
+      more than one branch.
 - [ ] **Administration → Number series**: the shop's invoice prefixes (the app refuses any that could pass GST's
       16 characters).
 - [ ] **Administration → Users**: one login per person; counter staff get the *Cashier* role only.
@@ -45,10 +46,10 @@ Browser print settings for every printer: the right printer selected, **Margins:
 
 | Printer | Print this | It works when |
 |---|---|---|
-| Counter receipt (80 or 58 mm) | A cash sale from **Sales counter → Billing** with "Print receipt" ticked | Nothing is cut off at the edges; shop name, GSTIN, HSN, CGST and SGST lines read clearly; the paper cuts after the bill. If it is cut off, check the paper width setting in Company & settings |
+| Counter receipt (80 or 58 mm) | A cash sale from **Sales counter → Billing** with "Print the receipt as soon as the bill is saved" ticked, then **Cash (F8)** | Nothing is cut off at the edges; shop name, GSTIN, HSN, CGST and SGST lines read clearly; the paper cuts after the bill. If it is cut off, check the paper width setting in Company & settings |
 | UPI QR on a bill | A credit sale, or a bill paid in part | The customer's UPI app scans it and shows the shop's name and the exact amount due. The owner may pay ₹1 to see it reach their account |
 | A4 or A5 | A wholesale GST invoice with 30 or more lines, a delivery challan and a purchase order, from **Print** on each | Every line, the totals, the amount in words and the bank details print; a long invoice runs on to a second page cleanly |
-| Barcode labels | 10 labels from **Inventory → Barcode labels**, "Label printer" (or "A4 sticker sheet") | The counter scanner reads every label first time and the price is right; sheet labels line up with the stickers |
+| Barcode labels | 10 labels from **Items & stock → Barcode labels**, "Label printer" (or "A4 sticker sheet") | The counter scanner reads every label first time and the price is right; sheet labels line up with the stickers |
 | Barcode scanner | Scan in Billing, and press F2 then scan in a wholesale invoice | The item is added each time |
 | WhatsApp | Send a bill, and the **Day summary** from the dashboard to the owner | The message opens on the phone with the right text and amounts |
 
@@ -78,7 +79,7 @@ The receipt printer must be that PC's default printer.
 
 The dashboard's **Getting started** list shows the owner what is done and what is next, until the first bill.
 
-- [ ] **No item list (most new shops):** count the shop shelf by shelf in **Inventory → Opening stock → New**. An item
+- [ ] **No item list (most new shops):** count the shop shelf by shelf in **Items & stock → Opening stock → New**. An item
       not in the list yet is added with **New item** on the same screen: name, category (the HSN code and GST fill in
       from another item of that category), the sizes and colours (**Generate variants**), then the quantity in hand,
       cost and prices of each size. **Save and add another** keeps the category, HSN and GST for the next item.

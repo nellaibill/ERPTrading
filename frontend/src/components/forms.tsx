@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { Col, Form, Input, InputNumber, Row, Select, Switch, type FormInstance } from 'antd'
+import { useState, type ReactNode } from 'react'
+import { Col, Collapse, Form, Input, InputNumber, Row, Select, Switch, Typography, type FormInstance } from 'antd'
 import { ApiError } from '../api/client'
 import { EntitySelect } from './EntitySelect'
 
@@ -19,6 +19,8 @@ export type Field = {
   newOnly?: boolean
   maxLength?: number
   render?: (form: FormInstance) => ReactNode
+  /** Folded under "More details" (still part of the form): fields most entries leave as they are. */
+  more?: boolean
 }
 
 /**
@@ -52,10 +54,38 @@ export function FieldInput({ f, form, ...bound }: { f: Field; form: FormInstance
 
 /** Renders a grid of fields inside an antd Form. */
 export function FieldGrid({ fields, form, isNew }: { fields: Field[]; form: FormInstance; isNew: boolean }) {
+  const shown = fields.filter((f) => !f.newOnly || isNew)
+  const more = shown.filter((f) => f.more)
+  return (
+    <>
+      <FieldRow fields={shown.filter((f) => !f.more)} form={form} />
+      {more.length > 0 && <MoreDetails fields={more} form={form} />}
+    </>
+  )
+}
+
+/** The folded fields. Kept in the form while folded, and unfolded by itself when one of them has an error. */
+function MoreDetails({ fields, form }: { fields: Field[]; form: FormInstance }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <Form.Item noStyle shouldUpdate>
+      {() => {
+        const hasError = form.getFieldsError(fields.map((f) => f.name)).some((e) => e.errors.length > 0)
+        return (
+          <Collapse ghost size="small" style={{ marginInline: -8, marginBottom: 8 }} activeKey={open || hasError ? ['more'] : []}
+            onChange={(k) => setOpen((Array.isArray(k) ? k : [k]).includes('more'))}
+            items={[{ key: 'more', forceRender: true, label: <Typography.Text type="secondary">More details</Typography.Text>,
+              children: <FieldRow fields={fields} form={form} /> }]} />
+        )
+      }}
+    </Form.Item>
+  )
+}
+
+function FieldRow({ fields, form }: { fields: Field[]; form: FormInstance }) {
   return (
     <Row gutter={12}>
       {fields
-        .filter((f) => !f.newOnly || isNew)
         .map((f) => (
           <Col key={f.name} span={f.span ?? 12}>
             {f.type === 'custom' ? (

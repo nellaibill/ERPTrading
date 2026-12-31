@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  Alert, App, Button, Card, Col, DatePicker, Descriptions, Dropdown, Flex, Input, InputNumber, Modal, Popconfirm, Row, Space,
+  Alert, App, Button, Card, Col, DatePicker, Descriptions, Dropdown, Flex, Input, InputNumber, Modal, Popconfirm, Radio, Row, Space,
   Switch, Table, Tag, Tooltip, Typography,
 } from 'antd'
 import { DeleteOutlined, DownOutlined, PrinterOutlined, TagsOutlined } from '@ant-design/icons'
@@ -8,7 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useNavigate } from 'react-router'
 import { api, type Paged } from '../../api/client'
-import { useCan } from '../../auth/store'
+import { P, useCan } from '../../auth/store'
 import { newKey, ScanBox, StatusTag } from '../../components/docs'
 import { EntitySelect } from '../../components/EntitySelect'
 import { errorText } from '../../components/forms'
@@ -175,24 +175,62 @@ export function DocumentEditor({ type, id, fromId }: { type: DocType; id: number
     }
   }
 
-  const post = () =>
+  // A purchase bill paid on the spot: posting it also records the payment, so buying for cash is one screen.
+  const askPaid = type === 'PurchaseInvoice' && !!doc.partyId && can(P.AccountsPost)
+  const post = () => {
+    let paid: 'later' | 'Cash' | 'Upi' | 'Bank' = 'later'
     modal.confirm({
       title: `Post this ${meta.title.toLowerCase()}?`,
-      content: <>A number is assigned{meta.stock !== 0 ? ', stock is updated' : ''}{['PurchaseInvoice', 'PurchaseReturn', 'SalesInvoice', 'SalesReturn'].includes(type) ? ' and accounts are posted' : ''}. Posted documents cannot be edited, only cancelled.</>,
+      content: (
+        <Space orientation="vertical" style={{ width: '100%' }}>
+          <span>A number is assigned{meta.stock !== 0 ? ', stock is updated' : ''}{['PurchaseInvoice', 'PurchaseReturn', 'SalesInvoice', 'SalesReturn'].includes(type) ? ' and accounts are posted' : ''}. Posted documents cannot be edited, only cancelled.</span>
+          {askPaid && (
+            <div>
+              <Typography.Text strong>Paid to the supplier now?</Typography.Text>
+              <Radio.Group defaultValue="later" optionType="button" style={{ display: 'flex', flexWrap: 'wrap', marginTop: 6 }}
+                onChange={(e) => { paid = e.target.value }}
+                options={[{ value: 'later', label: 'Not yet' }, { value: 'Cash', label: 'Cash' }, { value: 'Upi', label: 'UPI' }, { value: 'Bank', label: 'Bank' }]} />
+            </div>
+          )}
+        </Space>
+      ),
       okText: 'Post',
       onOk: async () => {
         const saved = await save()
         if (!saved) return
+        let posted: TradeDoc
         try {
-          const posted = await api.post<TradeDoc>(`/docs/${saved.id}/post`)
+          posted = await api.post<TradeDoc>(`/docs/${saved.id}/post`)
           afterChange(posted)
           qc.invalidateQueries({ queryKey: ['stock'] })
-          message.success(`Posted ${posted.docNo}`)
         } catch (e) {
           message.error(errorText(e))
+          return
+        }
+        if (paid === 'later' || !posted.partyId || posted.netAmount <= 0) return void message.success(`Posted ${posted.docNo}`)
+        try {
+          await payNow(posted, paid)
+          message.success(`Posted ${posted.docNo} and recorded ₹${money(posted.netAmount)} paid by ${paid === 'Upi' ? 'UPI' : paid.toLowerCase()}`)
+        } catch (e) {
+          message.warning(`Posted ${posted.docNo}, but the payment was not recorded: ${errorText(e)} Enter it under Accounts → Vouchers.`, 8)
         }
       },
     })
+  }
+
+  /** The payment voucher for a purchase bill paid in full on the spot: cash from the cash account, UPI or bank from the bank account. */
+  const payNow = async (posted: TradeDoc, mode: 'Cash' | 'Upi' | 'Bank') => {
+    const accounts = (await api.get<Paged<{ id: number; code: string; group: string }>>('/accounts/ledgers', { type: 'CashBank', pageSize: 100, active: true })).items
+    const account = mode === 'Cash'
+      ? accounts.find((a) => a.code === 'CASH') ?? accounts.find((a) => a.group === 'Cash-in-Hand')
+      : accounts.find((a) => a.code === 'BANK') ?? accounts.find((a) => a.group === 'Bank Accounts')
+    if (!account) throw new Error(`No ${mode === 'Cash' ? 'cash' : 'bank'} account to pay from.`)
+    await api.post('/accounts/vouchers', {
+      id: 0, type: 'Payment', date: posted.date, status: 'Posted', version: 0, cashBankAccountId: account.id, partyId: posted.partyId, accountId: null,
+      amount: posted.netAmount, mode, reference: posted.reference || posted.docNo, narration: `Paid against purchase ${posted.docNo}`, tdsAmount: 0, lines: [],
+    })
+    qc.invalidateQueries({ queryKey: ['vouchers'] })
+  }
 
   const cancel = () => {
     let reason = ''

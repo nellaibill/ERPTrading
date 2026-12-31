@@ -64,17 +64,20 @@ Open `http://localhost:5080` on the server. Sign in as `admin` with the password
 Then, in order:
 
 1. **Administration → Company & settings**: name, GSTIN, state, address, bank details, invoice footer. These print on every bill.
-2. **Administration → Locations**: the showroom and godown (two are created for you).
-3. **Administration → Users** and **Roles & permissions**: one user per person. Don't share logins: the audit log records who did what.
+   **Simple mode** is on: the menu leaves out pages a small shop rarely opens (orders, goods receipts, price lists, units,
+   bank reconciliation, chart of accounts, roles, branches, locations, audit log). Turn it off there to see everything;
+   the steps below that need it say so.
+2. **Administration → Locations** (simple mode off): the showroom and godown (two are created for you).
+3. **Administration → Users**, and **Roles & permissions** (simple mode off): one user per person. Don't share logins: the audit log records who did what.
 4. **Administration → POS terminals**: one per counter, with its default location.
-5. **Masters**: check the GST groups and units, then load data (section 5).
+5. **Items & stock**: check the GST groups (and the units, with simple mode off), then load data (section 5).
 6. Set up backups (section 4). **Do this on day one.**
 
 ### Counter PCs
 
 On each counter PC open `http://<server-ip>:5080` in Chrome or Edge and make it the home page. For thermal bills, set
 the receipt printer as the default printer and, in the browser's print dialog, choose "Margins: None" once. The bill is
-laid out for 80 mm paper. Barcode labels print from **Inventory → Barcode labels** to the label printer.
+laid out for 80 mm paper. Barcode labels print from **Items & stock → Barcode labels** to the label printer.
 
 ## 4. Backups
 
@@ -142,9 +145,9 @@ everyone only has to sign in again.
 |---|---|
 | Items | One row per variant (size / colour). Rows with the same item code (or, with no code, the same name) become one item. Leave code / SKU / barcode empty to have them generated. New categories and brands are created. Loading the sheet again updates the items. |
 | Customers and suppliers | Matched to existing parties by code, GSTIN or name, then updated. Opening balance with Dr (they owe you) or Cr (you owe them). |
-| Opening stock | Load items first. Rows are grouped per location into a **draft** opening stock journal: check it under **Inventory → Opening stock** and post it. Fabric rolls get roll numbers and barcodes if the sheet leaves them empty. |
+| Opening stock | Load items first. Rows are grouped per location into a **draft** opening stock journal: check it under **Items & stock → Opening stock** and post it. Fabric rolls get roll numbers and barcodes if the sheet leaves them empty. |
 
-Order: items → parties → opening stock → account opening balances (**Accounts → Chart of accounts**).
+Order: items → parties → opening stock → account opening balances (**Accounts → Chart of accounts**, simple mode off).
 
 ## 6. Upgrading to a new version
 
@@ -167,7 +170,7 @@ To go back, reinstall the previous package and restore its `before-upgrade` back
 | Is it running? | `http://<server-ip>:5080/api/health` shows `"status":"ok"`. Or `Get-Service TextileErp`. |
 | Restart | `Restart-Service TextileErp` (as Administrator) |
 | Logs | `C:\TextileErp\logs\erp-<date>.log` (30 days kept); startup failures also go to Windows Event Viewer → Application |
-| Who changed what | **Administration → Audit log** in the app |
+| Who changed what | **Administration → Audit log** in the app (simple mode off) |
 | Version | `C:\TextileErp\version.txt` |
 | Month end | After GSTR-1 and GSTR-3B are filed: **Administration → Financial years → Lock up to** the end of that month |
 | API reference | Developer PCs only (`/api/docs` in Development); the shop server doesn't show it |
