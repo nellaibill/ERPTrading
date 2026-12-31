@@ -1,4 +1,5 @@
 using System.Text.Json;
+using TextileErp.Application.Reports;
 using TextileErp.Application.Trade;
 using TextileErp.Domain;
 using static TextileErp.Tests.Integration.ApiFixture;
@@ -62,6 +63,24 @@ public class TradingBillTests(ApiFixture api)
         await api.PostAsync<TradeDocumentDto>($"docs/{si.Id}/cancel", new { reason = "Test" });
         Assert.Equal(500m, await api.StockAsync(v));
         Assert.Equal(0m, await BalanceAsync(customer.Id));
+    }
+
+    [DbFact]
+    public async Task The_supplier_summary_adds_up_kg_value_and_what_is_owed()
+    {
+        var shop = await api.ShowroomAsync();
+        var supplier = await api.CreatePartyAsync(PartyType.Supplier, "33");
+        var two = await api.CreateItemAsync("GST 18%", purchase: 70, sale: 80, uom: "KG");
+        var rod = await api.CreateItemAsync("GST 18%", purchase: 76, sale: 86, uom: "KG");
+        var pi = await api.PostDocAsync(Doc(DocType.PurchaseInvoice, shop, supplier.Id, api.Today,
+            Line(two.Variants[0].Id, 500, 70) with { Pieces = 14 }, Line(rod.Variants[0].Id, 500, 76)));
+
+        var r = await api.GetAsync<ReportResult>($"reports/supplier-summary?partyId={supplier.Id}");
+        var total = r.Rows.Single(x => Equals(x["item"]?.ToString(), "Total"));
+        Assert.Equal(1000m, ((JsonElement)total["qty"]!).GetDecimal());
+        Assert.Equal(14m, ((JsonElement)total["pieces"]!).GetDecimal());
+        Assert.Equal(73000m, ((JsonElement)total["value"]!).GetDecimal());       // 500 × 70 + 500 × 76
+        Assert.Equal(pi.NetAmount, ((JsonElement)total["owed"]!).GetDecimal());
     }
 
     private async Task<decimal> BalanceAsync(long partyId) =>
