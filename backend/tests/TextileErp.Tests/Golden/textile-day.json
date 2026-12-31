@@ -1,0 +1,934 @@
+{
+  "documents": {
+    "purchase": {
+      "grossAmount": 20978.50,
+      "lineDiscount": 0.00,
+      "billDiscount": 0.00,
+      "taxableAmount": 20978.50,
+      "cgst": 524.46,
+      "sgst": 524.46,
+      "igst": 0.00,
+      "otherCharges": 250.00,
+      "roundOff": -0.42,
+      "netAmount": 22277.00,
+      "lines": [
+        {
+          "qty": 10.000,
+          "rate": 450.00,
+          "discountPercent": 0.00,
+          "taxableAmount": 4500.00,
+          "taxRate": 5.00,
+          "cgst": 112.50,
+          "sgst": 112.50,
+          "igst": 0.00,
+          "lineTotal": 4725.00
+        },
+        {
+          "qty": 8.000,
+          "rate": 450.00,
+          "discountPercent": 0.00,
+          "taxableAmount": 3600.00,
+          "taxRate": 5.00,
+          "cgst": 90.00,
+          "sgst": 90.00,
+          "igst": 0.00,
+          "lineTotal": 3780.00
+        },
+        {
+          "qty": 6.000,
+          "rate": 700.00,
+          "discountPercent": 0.00,
+          "taxableAmount": 4200.00,
+          "taxRate": 5.00,
+          "cgst": 105.00,
+          "sgst": 105.00,
+          "igst": 0.00,
+          "lineTotal": 4410.00
+        },
+        {
+          "qty": 50.000,
+          "rate": 95.00,
+          "discountPercent": 0.00,
+          "taxableAmount": 4750.00,
+          "taxRate": 5.00,
+          "cgst": 118.75,
+          "sgst": 118.75,
+          "igst": 0.00,
+          "lineTotal": 4987.50
+        },
+        {
+          "qty": 40.500,
+          "rate": 97.00,
+          "discountPercent": 0.00,
+          "taxableAmount": 3928.50,
+          "taxRate": 5.00,
+          "cgst": 98.21,
+          "sgst": 98.21,
+          "igst": 0.00,
+          "lineTotal": 4124.92
+        }
+      ]
+    },
+    "counter": {
+      "grossAmount": 2198.00,
+      "lineDiscount": 0.00,
+      "billDiscount": 0.00,
+      "taxableAmount": 2093.34,
+      "cgst": 52.33,
+      "sgst": 52.33,
+      "igst": 0.00,
+      "otherCharges": 0.00,
+      "roundOff": 0.00,
+      "netAmount": 2198.00,
+      "lines": [
+        {
+          "qty": 2.000,
+          "rate": 899.00,
+          "discountPercent": 0.00,
+          "taxableAmount": 1712.38,
+          "taxRate": 5.00,
+          "cgst": 42.81,
+          "sgst": 42.81,
+          "igst": 0.00,
+          "lineTotal": 1798.00
+        },
+        {
+          "qty": 2.500,
+          "rate": 160.00,
+          "discountPercent": 0.00,
+          "taxableAmount": 380.96,
+          "taxRate": 5.00,
+          "cgst": 9.52,
+          "sgst": 9.52,
+          "igst": 0.00,
+          "lineTotal": 400.00
+        }
+      ]
+    },
+    "wholesale": {
+      "grossAmount": 11650.00,
+      "lineDiscount": 172.50,
+      "billDiscount": 100.00,
+      "taxableAmount": 11377.50,
+      "cgst": 284.44,
+      "sgst": 284.44,
+      "igst": 0.00,
+      "otherCharges": 150.00,
+      "roundOff": -0.38,
+      "netAmount": 12096.00,
+      "lines": [
+        {
+          "qty": 5.000,
+          "rate": 800.00,
+          "discountPercent": 0.00,
+          "taxableAmount": 3965.15,
+          "taxRate": 5.00,
+          "cgst": 99.13,
+          "sgst": 99.13,
+          "igst": 0.00,
+          "lineTotal": 4163.41
+        },
+        {
+          "qty": 3.000,
+          "rate": 1150.00,
+          "discountPercent": 5.00,
+          "taxableAmount": 3248.94,
+          "taxRate": 5.00,
+          "cgst": 81.22,
+          "sgst": 81.22,
+          "igst": 0.00,
+          "lineTotal": 3411.38
+        },
+        {
+          "qty": 30.000,
+          "rate": 140.00,
+          "discountPercent": 0.00,
+          "taxableAmount": 4163.41,
+          "taxRate": 5.00,
+          "cgst": 104.09,
+          "sgst": 104.09,
+          "igst": 0.00,
+          "lineTotal": 4371.59
+        }
+      ]
+    },
+    "interState": {
+      "grossAmount": 6000.00,
+      "lineDiscount": 0.00,
+      "billDiscount": 0.00,
+      "taxableAmount": 6000.00,
+      "cgst": 0.00,
+      "sgst": 0.00,
+      "igst": 300.00,
+      "otherCharges": 0.00,
+      "roundOff": 0.00,
+      "netAmount": 6300.00,
+      "lines": [
+        {
+          "qty": 4.000,
+          "rate": 800.00,
+          "discountPercent": 0.00,
+          "taxableAmount": 3200.00,
+          "taxRate": 5.00,
+          "cgst": 0.00,
+          "sgst": 0.00,
+          "igst": 160.00,
+          "lineTotal": 3360.00
+        },
+        {
+          "qty": 20.000,
+          "rate": 140.00,
+          "discountPercent": 0.00,
+          "taxableAmount": 2800.00,
+          "taxRate": 5.00,
+          "cgst": 0.00,
+          "sgst": 0.00,
+          "igst": 140.00,
+          "lineTotal": 2940.00
+        }
+      ]
+    },
+    "return": {
+      "grossAmount": 800.00,
+      "lineDiscount": 0.00,
+      "billDiscount": 0.00,
+      "taxableAmount": 800.00,
+      "cgst": 20.00,
+      "sgst": 20.00,
+      "igst": 0.00,
+      "otherCharges": 0.00,
+      "roundOff": 0.00,
+      "netAmount": 840.00,
+      "lines": [
+        {
+          "qty": 1.000,
+          "rate": 800.00,
+          "discountPercent": 0.00,
+          "taxableAmount": 800.00,
+          "taxRate": 5.00,
+          "cgst": 20.00,
+          "sgst": 20.00,
+          "igst": 0.00,
+          "lineTotal": 840.00
+        }
+      ]
+    }
+  },
+  "stock": {
+    "shirt M white": 4.000,
+    "shirt L white": 4.000,
+    "shirt L blue": 3.000,
+    "shirting": 38.000
+  },
+  "partyBalances": {
+    "supplier": -22277.00,
+    "customer": 8256.00,
+    "out of state": 6300.00
+  },
+  "reports": {
+    "stock-summary": {
+      "columns": [
+        {
+          "key": "code",
+          "title": "Code",
+          "type": "Text",
+          "total": false
+        },
+        {
+          "key": "item",
+          "title": "Item",
+          "type": "Text",
+          "total": false
+        },
+        {
+          "key": "sku",
+          "title": "SKU",
+          "type": "Text",
+          "total": false
+        },
+        {
+          "key": "category",
+          "title": "Category",
+          "type": "Text",
+          "total": false
+        },
+        {
+          "key": "uom",
+          "title": "Unit",
+          "type": "Text",
+          "total": false
+        },
+        {
+          "key": "qty",
+          "title": "Stock",
+          "type": "Qty",
+          "total": true
+        },
+        {
+          "key": "rate",
+          "title": "Cost rate",
+          "type": "Money",
+          "total": false
+        },
+        {
+          "key": "value",
+          "title": "Stock value",
+          "type": "Money",
+          "total": true
+        },
+        {
+          "key": "mrp",
+          "title": "Sale price",
+          "type": "Money",
+          "total": false
+        },
+        {
+          "key": "saleValue",
+          "title": "Value at sale price",
+          "type": "Money",
+          "total": true
+        }
+      ],
+      "rows": [
+        {
+          "code": "IT00002",
+          "item": "Golden Shirting Sky",
+          "sku": "IT00002-SKY",
+          "category": "Fabrics - Shirting",
+          "uom": "MTR",
+          "qty": 38.000,
+          "rate": 97.04,
+          "value": 3687.43,
+          "mrp": 160.00,
+          "saleValue": 6080.00
+        },
+        {
+          "code": "IT00001",
+          "item": "Golden Cotton Shirt L/Blue",
+          "sku": "IT00001-L-BLUE",
+          "category": "Readymade - Men",
+          "uom": "PCS",
+          "qty": 3.000,
+          "rate": 708.34,
+          "value": 2125.03,
+          "mrp": 1299.00,
+          "saleValue": 3897.00
+        },
+        {
+          "code": "IT00001",
+          "item": "Golden Cotton Shirt L/White",
+          "sku": "IT00001-L-WHITE",
+          "category": "Readymade - Men",
+          "uom": "PCS",
+          "qty": 4.000,
+          "rate": 455.36,
+          "value": 1821.45,
+          "mrp": 899.00,
+          "saleValue": 3596.00
+        },
+        {
+          "code": "IT00001",
+          "item": "Golden Cotton Shirt M/White",
+          "sku": "IT00001-M-WHITE",
+          "category": "Readymade - Men",
+          "uom": "PCS",
+          "qty": 4.000,
+          "rate": 455.36,
+          "value": 1821.45,
+          "mrp": 899.00,
+          "saleValue": 3596.00
+        }
+      ]
+    },
+    "profit-loss": {
+      "columns": [
+        {
+          "key": "particulars",
+          "title": "Particulars",
+          "type": "Text",
+          "total": false
+        },
+        {
+          "key": "amount",
+          "title": "Amount",
+          "type": "Money",
+          "total": false
+        },
+        {
+          "key": "total",
+          "title": "Total",
+          "type": "Money",
+          "total": false
+        }
+      ],
+      "rows": [
+        {
+          "particulars": "Trading account",
+          "_style": "header"
+        },
+        {
+          "particulars": "Sales",
+          "_style": "group"
+        },
+        {
+          "particulars": "Sales",
+          "amount": 19470.84,
+          "_indent": 1
+        },
+        {
+          "particulars": "Sales Returns",
+          "amount": -800.00,
+          "_indent": 1
+        },
+        {
+          "particulars": "Net sales",
+          "total": 18670.84,
+          "_style": "total"
+        },
+        {
+          "particulars": "Cost of goods sold",
+          "_style": "group"
+        },
+        {
+          "particulars": "Opening stock",
+          "amount": 0,
+          "_indent": 1
+        },
+        {
+          "particulars": "Purchases",
+          "amount": 20978.50,
+          "_indent": 1
+        },
+        {
+          "particulars": "Freight Inward",
+          "amount": 250.00,
+          "_indent": 1
+        },
+        {
+          "particulars": "Less: closing stock",
+          "amount": -9455.36,
+          "_indent": 1
+        },
+        {
+          "particulars": "Cost of goods sold",
+          "total": 11773.14,
+          "_style": "total"
+        },
+        {
+          "particulars": "Gross profit",
+          "total": 6897.70,
+          "_style": "total"
+        },
+        {
+          "particulars": "Profit \u0026 loss account",
+          "_style": "header"
+        },
+        {
+          "particulars": "Add: other income",
+          "_style": "group"
+        },
+        {
+          "particulars": "Freight \u0026 Packing Recovered",
+          "amount": 150.00,
+          "_indent": 1
+        },
+        {
+          "particulars": "Less: expenses",
+          "_style": "group"
+        },
+        {
+          "particulars": "Round Off",
+          "amount": -0.04,
+          "_indent": 1
+        },
+        {
+          "particulars": "Net profit",
+          "total": 7047.74,
+          "_style": "total"
+        },
+        {
+          "particulars": "Gross margin 36.9% \u00B7 net margin 37.7% of net sales",
+          "_style": "muted"
+        }
+      ]
+    },
+    "trial-balance": {
+      "columns": [
+        {
+          "key": "account",
+          "title": "Account",
+          "type": "Text",
+          "total": false
+        },
+        {
+          "key": "debit",
+          "title": "Debit",
+          "type": "Money",
+          "total": true
+        },
+        {
+          "key": "credit",
+          "title": "Credit",
+          "type": "Money",
+          "total": true
+        }
+      ],
+      "rows": [
+        {
+          "account": "Cash-in-Hand",
+          "_style": "group"
+        },
+        {
+          "account": "Cash",
+          "debit": 1000.00,
+          "credit": null,
+          "_indent": 1
+        },
+        {
+          "account": "Bank Accounts",
+          "_style": "group"
+        },
+        {
+          "account": "Bank Account",
+          "debit": 3000.00,
+          "credit": null,
+          "_indent": 1
+        },
+        {
+          "account": "Sundry Debtors",
+          "_style": "group"
+        },
+        {
+          "account": "Sundry Debtors",
+          "debit": 14556.00,
+          "credit": null,
+          "_indent": 1
+        },
+        {
+          "account": "Current Assets",
+          "_style": "group"
+        },
+        {
+          "account": "UPI Settlements Receivable",
+          "debit": 1198.00,
+          "credit": null,
+          "_indent": 1
+        },
+        {
+          "account": "Sundry Creditors",
+          "_style": "group"
+        },
+        {
+          "account": "Sundry Creditors",
+          "debit": null,
+          "credit": 22277.00,
+          "_indent": 1
+        },
+        {
+          "account": "Duties \u0026 Taxes",
+          "_style": "group"
+        },
+        {
+          "account": "Input CGST",
+          "debit": 524.46,
+          "credit": null,
+          "_indent": 1
+        },
+        {
+          "account": "Input SGST",
+          "debit": 524.46,
+          "credit": null,
+          "_indent": 1
+        },
+        {
+          "account": "Output CGST",
+          "debit": null,
+          "credit": 316.77,
+          "_indent": 1
+        },
+        {
+          "account": "Output IGST",
+          "debit": null,
+          "credit": 300.00,
+          "_indent": 1
+        },
+        {
+          "account": "Output SGST",
+          "debit": null,
+          "credit": 316.77,
+          "_indent": 1
+        },
+        {
+          "account": "Sales Accounts",
+          "_style": "group"
+        },
+        {
+          "account": "Sales",
+          "debit": null,
+          "credit": 19470.84,
+          "_indent": 1
+        },
+        {
+          "account": "Sales Returns",
+          "debit": 800.00,
+          "credit": null,
+          "_indent": 1
+        },
+        {
+          "account": "Indirect Incomes",
+          "_style": "group"
+        },
+        {
+          "account": "Freight \u0026 Packing Recovered",
+          "debit": null,
+          "credit": 150.00,
+          "_indent": 1
+        },
+        {
+          "account": "Purchase Accounts",
+          "_style": "group"
+        },
+        {
+          "account": "Purchases",
+          "debit": 20978.50,
+          "credit": null,
+          "_indent": 1
+        },
+        {
+          "account": "Direct Expenses",
+          "_style": "group"
+        },
+        {
+          "account": "Freight Inward",
+          "debit": 250.00,
+          "credit": null,
+          "_indent": 1
+        },
+        {
+          "account": "Indirect Expenses",
+          "_style": "group"
+        },
+        {
+          "account": "Round Off",
+          "debit": null,
+          "credit": 0.04,
+          "_indent": 1
+        }
+      ]
+    },
+    "day-book": {
+      "columns": [
+        {
+          "key": "date",
+          "title": "Date",
+          "type": "Date",
+          "total": false
+        },
+        {
+          "key": "docNo",
+          "title": "Doc no.",
+          "type": "Text",
+          "total": false
+        },
+        {
+          "key": "type",
+          "title": "Type",
+          "type": "Text",
+          "total": false
+        },
+        {
+          "key": "account",
+          "title": "Account",
+          "type": "Text",
+          "total": false
+        },
+        {
+          "key": "party",
+          "title": "Party",
+          "type": "Text",
+          "total": false
+        },
+        {
+          "key": "debit",
+          "title": "Debit",
+          "type": "Money",
+          "total": true
+        },
+        {
+          "key": "credit",
+          "title": "Credit",
+          "type": "Money",
+          "total": true
+        },
+        {
+          "key": "narration",
+          "title": "Narration",
+          "type": "Text",
+          "total": false
+        }
+      ],
+      "rows": [
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Purchase",
+          "account": "Purchases",
+          "party": null,
+          "debit": 20978.50,
+          "credit": null,
+          "narration": "Purchase invoice PI/26-27/00001 - Golden Mills"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Purchase",
+          "account": "Input CGST",
+          "party": null,
+          "debit": 524.46,
+          "credit": null,
+          "narration": "Purchase invoice PI/26-27/00001 - Golden Mills"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Purchase",
+          "account": "Input SGST",
+          "party": null,
+          "debit": 524.46,
+          "credit": null,
+          "narration": "Purchase invoice PI/26-27/00001 - Golden Mills"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Purchase",
+          "account": "Freight Inward",
+          "party": null,
+          "debit": 250.00,
+          "credit": null,
+          "narration": "Purchase invoice PI/26-27/00001 - Golden Mills"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Purchase",
+          "account": "Round Off",
+          "party": null,
+          "debit": null,
+          "credit": 0.42,
+          "narration": "Purchase invoice PI/26-27/00001 - Golden Mills"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Purchase",
+          "account": "Sundry Creditors",
+          "party": "Golden Mills",
+          "debit": null,
+          "credit": 22277.00,
+          "narration": "Purchase invoice PI/26-27/00001 - Golden Mills"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Sales",
+          "account": "Cash",
+          "party": null,
+          "debit": 1000.00,
+          "credit": null,
+          "narration": "Sales invoice CS/26-27/00001 - Cash customer"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Sales",
+          "account": "UPI Settlements Receivable",
+          "party": null,
+          "debit": 1198.00,
+          "credit": null,
+          "narration": "Sales invoice CS/26-27/00001 - Cash customer"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Sales",
+          "account": "Sales",
+          "party": null,
+          "debit": null,
+          "credit": 2093.34,
+          "narration": "Sales invoice CS/26-27/00001 - Cash customer"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Sales",
+          "account": "Output CGST",
+          "party": null,
+          "debit": null,
+          "credit": 52.33,
+          "narration": "Sales invoice CS/26-27/00001 - Cash customer"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Sales",
+          "account": "Output SGST",
+          "party": null,
+          "debit": null,
+          "credit": 52.33,
+          "narration": "Sales invoice CS/26-27/00001 - Cash customer"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Sales",
+          "account": "Sundry Debtors",
+          "party": "Golden Traders",
+          "debit": 12096.00,
+          "credit": null,
+          "narration": "Sales invoice SI/26-27/00001 - Golden Traders"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Sales",
+          "account": "Sales",
+          "party": null,
+          "debit": null,
+          "credit": 11377.50,
+          "narration": "Sales invoice SI/26-27/00001 - Golden Traders"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Sales",
+          "account": "Output CGST",
+          "party": null,
+          "debit": null,
+          "credit": 284.44,
+          "narration": "Sales invoice SI/26-27/00001 - Golden Traders"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Sales",
+          "account": "Output SGST",
+          "party": null,
+          "debit": null,
+          "credit": 284.44,
+          "narration": "Sales invoice SI/26-27/00001 - Golden Traders"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Sales",
+          "account": "Freight \u0026 Packing Recovered",
+          "party": null,
+          "debit": null,
+          "credit": 150.00,
+          "narration": "Sales invoice SI/26-27/00001 - Golden Traders"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Sales",
+          "account": "Round Off",
+          "party": null,
+          "debit": 0.38,
+          "credit": null,
+          "narration": "Sales invoice SI/26-27/00001 - Golden Traders"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Sales",
+          "account": "Sundry Debtors",
+          "party": "Golden Bengaluru Store",
+          "debit": 6300.00,
+          "credit": null,
+          "narration": "Sales invoice SI/26-27/00002 - Golden Bengaluru Store"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Sales",
+          "account": "Sales",
+          "party": null,
+          "debit": null,
+          "credit": 6000.00,
+          "narration": "Sales invoice SI/26-27/00002 - Golden Bengaluru Store"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Sales",
+          "account": "Output IGST",
+          "party": null,
+          "debit": null,
+          "credit": 300.00,
+          "narration": "Sales invoice SI/26-27/00002 - Golden Bengaluru Store"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Sales return",
+          "account": "Sales Returns",
+          "party": null,
+          "debit": 800.00,
+          "credit": null,
+          "narration": "Sales return (credit note) SR/26-27/00001 - Golden Traders"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Sales return",
+          "account": "Output CGST",
+          "party": null,
+          "debit": 20.00,
+          "credit": null,
+          "narration": "Sales return (credit note) SR/26-27/00001 - Golden Traders"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Sales return",
+          "account": "Output SGST",
+          "party": null,
+          "debit": 20.00,
+          "credit": null,
+          "narration": "Sales return (credit note) SR/26-27/00001 - Golden Traders"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Sales return",
+          "account": "Sundry Debtors",
+          "party": "Golden Traders",
+          "debit": null,
+          "credit": 840.00,
+          "narration": "Sales return (credit note) SR/26-27/00001 - Golden Traders"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Voucher",
+          "account": "Bank Account",
+          "party": null,
+          "debit": 3000.00,
+          "credit": null,
+          "narration": "Receipt Golden Traders"
+        },
+        {
+          "date": "\u003Cdate\u003E",
+          "docNo": "\u003Cdoc no\u003E",
+          "type": "Voucher",
+          "account": "Sundry Debtors",
+          "party": "Golden Traders",
+          "debit": null,
+          "credit": 3000.00,
+          "narration": "Receipt Golden Traders"
+        }
+      ]
+    }
+  }
+}

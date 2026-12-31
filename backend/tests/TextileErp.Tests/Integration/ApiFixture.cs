@@ -31,9 +31,19 @@ public sealed class ApiFixture : IAsyncLifetime
     public string ConnectionString { get; private set; } = "";
     public DateOnly Today { get; } = DateOnly.FromDateTime(DateTime.Today);
 
+    /// <summary>Fixtures of different collections start one at a time: the app reads its database from process-wide settings.</summary>
+    private static readonly SemaphoreSlim Starting = new(1, 1);
+
     public async Task InitializeAsync()
     {
         if (string.IsNullOrEmpty(Server)) return;
+        await Starting.WaitAsync();
+        try { await StartAsync(); }
+        finally { Starting.Release(); }
+    }
+
+    private async Task StartAsync()
+    {
         ConnectionString = $"{Server};Database={database}";
         // Read by Program's builder before the test host can override settings; the app creates and migrates the database.
         Environment.SetEnvironmentVariable("ConnectionStrings__Default", ConnectionString);
