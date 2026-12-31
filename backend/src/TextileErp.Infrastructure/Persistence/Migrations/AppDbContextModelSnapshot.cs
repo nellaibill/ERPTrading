@@ -2443,6 +2443,11 @@ namespace TextileErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("channel");
 
+                    b.Property<decimal>("Coolie")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("coolie");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -2474,6 +2479,11 @@ namespace TextileErp.Infrastructure.Persistence.Migrations
                     b.Property<long>("FinancialYearId")
                         .HasColumnType("bigint")
                         .HasColumnName("financial_year_id");
+
+                    b.Property<decimal>("Freight")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("freight");
 
                     b.Property<decimal>("GrossAmount")
                         .HasPrecision(18, 2)
@@ -2727,6 +2737,11 @@ namespace TextileErp.Infrastructure.Persistence.Migrations
                     b.Property<string>("NewLotNo")
                         .HasColumnType("text")
                         .HasColumnName("new_lot_no");
+
+                    b.Property<decimal>("Pieces")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("pieces");
 
                     b.Property<decimal>("Qty")
                         .HasPrecision(18, 3)

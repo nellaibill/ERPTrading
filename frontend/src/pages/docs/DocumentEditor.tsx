@@ -30,9 +30,14 @@ const d2 = (d: Dayjs | null) => (d ? d.format('YYYY-MM-DD') : null)
 
 /** Inputs the server needs to recalculate; computed fields are left out so a preview never loops. */
 const inputsOf = (d: TradeDoc) => JSON.stringify([
-  d.partyId, d.date, d.locationId, d.priceIncludesTax, d.billDiscount, d.otherCharges,
+  d.partyId, d.date, d.locationId, d.priceIncludesTax, d.billDiscount, d.otherCharges, d.coolie, d.freight,
   d.lines.map((l) => [l.variantId, l.qty, l.rate, l.discountPercent, l.discountAmount]),
 ])
+
+/** Units sold by weight, where the bill also shows the pieces (sheets, rods). */
+const byWeight = (uom?: string) => ['KG', 'KGS', 'TON', 'QTL'].includes((uom ?? '').toUpperCase())
+/** Freight on the bill; older bills kept freight and other charges in one amount. */
+const freightOf = (d: TradeDoc) => (d.coolie || d.freight ? d.freight ?? 0 : d.otherCharges)
 
 export function DocumentEditor({ type, id, fromId }: { type: DocType; id: number; fromId?: number }) {
   const meta = docMeta[type]
@@ -438,6 +443,12 @@ export function DocumentEditor({ type, id, fromId }: { type: DocType; id: number
               )
             },
           }] : []),
+          ...(doc.lines.some((l) => byWeight(l.uom) || l.pieces) ? [{
+            title: 'Pcs', width: 80, align: 'right' as const,
+            render: (_: unknown, r: TradeLine) => editable
+              ? <InputNumber size="small" value={r.pieces || null} min={0} precision={0} style={{ width: 64 }} aria-label="Pieces" onChange={(v) => setLine(r.key, { pieces: v ?? 0 })} />
+              : r.pieces ? qty(r.pieces) : '',
+          }] : []),
           {
             title: 'Qty', width: 130, align: 'right',
             render: (_, r) => editable
@@ -491,14 +502,22 @@ export function DocumentEditor({ type, id, fromId }: { type: DocType; id: number
                   : `− ${money(doc.billDiscount)}`,
               },
               { label: 'Taxable value', children: money(doc.taxableAmount) },
-              ...(doc.isInterState
+              ...(type === 'Estimate' ? [] : doc.isInterState
                 ? [{ label: 'IGST', children: money(doc.igst) }]
                 : [{ label: 'CGST', children: money(doc.cgst) }, { label: 'SGST', children: money(doc.sgst) }]),
+              ...(editable || doc.coolie ? [{
+                label: 'Coolie',
+                children: editable
+                  ? <InputNumber size="small" min={0} precision={2} value={doc.coolie || null} aria-label="Coolie" style={{ width: 120 }}
+                      onChange={(v) => set({ coolie: v ?? 0, otherCharges: (v ?? 0) + freightOf(doc) })} />
+                  : money(doc.coolie ?? 0),
+              }] : []),
               {
                 label: <Tooltip title={meta.purchase ? 'Freight and other charges are added to the landed cost of the goods.' : undefined}>Freight / other charges</Tooltip>,
                 children: editable
-                  ? <InputNumber size="small" precision={2} value={doc.otherCharges} aria-label="Freight / other charges" onChange={(v) => set({ otherCharges: v ?? 0 })} style={{ width: 120 }} />
-                  : money(doc.otherCharges),
+                  ? <InputNumber size="small" min={0} precision={2} value={freightOf(doc)} aria-label="Freight / other charges" style={{ width: 120 }}
+                      onChange={(v) => set({ freight: v ?? 0, otherCharges: (doc.coolie ?? 0) + (v ?? 0) })} />
+                  : money(freightOf(doc)),
               },
               ...(doc.roundOff ? [{ label: 'Round off', children: money(doc.roundOff) }] : []),
               { label: <b>Total</b>, children: <b style={{ fontSize: 18 }}>₹ {money(doc.netAmount)}</b> },

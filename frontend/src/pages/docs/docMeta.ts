@@ -3,7 +3,7 @@ import type { DocStatus } from '../../components/docs'
 
 export type DocType =
   | 'PurchaseOrder' | 'GoodsReceipt' | 'PurchaseInvoice' | 'PurchaseReturn'
-  | 'Quotation' | 'SalesOrder' | 'DeliveryChallan' | 'SalesInvoice' | 'SalesReturn'
+  | 'Quotation' | 'SalesOrder' | 'DeliveryChallan' | 'SalesInvoice' | 'SalesReturn' | 'Estimate'
 export type Channel = 'Wholesale' | 'Counter'
 export type PaymentMode = 'Cash' | 'Card' | 'Upi' | 'Bank' | 'CreditVoucher' | 'Credit' | 'Points'
 
@@ -22,6 +22,8 @@ export type TradeLine = {
   newLotNo?: string
   shade?: string
   qty: number
+  /** Pieces (sheets, rods) for goods sold by weight; shown on the bill, the quantity stays the weight. */
+  pieces?: number
   rate: number
   discountPercent: number
   discountAmount: number
@@ -79,6 +81,9 @@ export type TradeDoc = {
   sgst: number
   igst: number
   otherCharges: number
+  /** Loading and transport charges; when either is set, other charges are their sum. */
+  coolie?: number
+  freight?: number
   roundOff: number
   netAmount: number
   terminalId?: number | null
@@ -136,6 +141,7 @@ export const docMeta: Record<DocType, DocMeta> = {
   DeliveryChallan: { title: 'Delivery challan', plural: 'Delivery challans', printTitle: 'Delivery Challan', purchase: false, stock: -1, next: ['SalesInvoice'], referenceLabel: 'Customer PO no.', transport: true, perms: salesPerms },
   SalesInvoice: { title: 'Sales invoice', plural: 'Sales invoices (wholesale)', printTitle: 'Tax Invoice', purchase: false, stock: -1, next: ['SalesReturn'], referenceLabel: 'Customer PO no.', dueDate: true, transport: true, perms: salesPerms },
   SalesReturn: { title: 'Sales return', plural: 'Sales returns', printTitle: 'Credit Note', purchase: false, stock: 1, next: [], referenceLabel: 'Reason / ref.', perms: salesPerms },
+  Estimate: { title: 'Estimate', plural: 'Estimates', printTitle: 'Estimate', purchase: false, stock: -1, next: ['SalesInvoice'], referenceLabel: 'Customer ref.', transport: true, perms: salesPerms },
 }
 
 export const isDocType = (t?: string): t is DocType => !!t && t in docMeta

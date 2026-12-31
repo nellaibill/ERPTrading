@@ -41,7 +41,7 @@ export default function LoginPage() {
     <div className="login-bg">
       <Card style={{ width: 360 }}>
         <Typography.Title level={3} style={{ marginTop: 0, marginBottom: 4 }}>
-          Textile ERP
+          EasyBilling Trading
         </Typography.Title>
         <Typography.Paragraph type="secondary">Sign in to continue</Typography.Paragraph>
         {demo && <Alert type="info" showIcon style={{ marginBottom: 16 }} title="Demo shop"

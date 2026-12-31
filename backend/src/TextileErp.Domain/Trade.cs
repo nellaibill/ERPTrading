@@ -4,6 +4,8 @@ public enum DocType
 {
     PurchaseOrder, GoodsReceipt, PurchaseInvoice, PurchaseReturn,
     Quotation, SalesOrder, DeliveryChallan, SalesInvoice, SalesReturn,
+    /// <summary>A bill without GST: moves stock and is owed by the customer until it is turned into a sales invoice.</summary>
+    Estimate,
 }
 
 public enum SalesChannel { Wholesale, Counter }
@@ -26,8 +28,9 @@ public record DocTypeInfo(DocType Type, string Code, string Name, bool IsPurchas
         [DocType.Quotation] = new(DocType.Quotation, "QT", "Quotation", false, 0, false, []),
         [DocType.SalesOrder] = new(DocType.SalesOrder, "SO", "Sales order", false, 0, false, [DocType.Quotation]),
         [DocType.DeliveryChallan] = new(DocType.DeliveryChallan, "DC", "Delivery challan", false, -1, false, [DocType.SalesOrder]),
-        [DocType.SalesInvoice] = new(DocType.SalesInvoice, "SI", "Sales invoice", false, -1, true, [DocType.SalesOrder, DocType.DeliveryChallan]),
+        [DocType.SalesInvoice] = new(DocType.SalesInvoice, "SI", "Sales invoice", false, -1, true, [DocType.SalesOrder, DocType.DeliveryChallan, DocType.Estimate]),
         [DocType.SalesReturn] = new(DocType.SalesReturn, "SR", "Sales return (credit note)", false, +1, true, [DocType.SalesInvoice]),
+        [DocType.Estimate] = new(DocType.Estimate, "EST", "Estimate", false, -1, true, []),
     };
 
     public static DocTypeInfo Of(DocType t) => All[t];
@@ -93,6 +96,9 @@ public class TradeDocument : AuditableEntity
     public decimal Sgst { get; set; }
     public decimal Igst { get; set; }
     public decimal OtherCharges { get; set; }
+    /// <summary>Loading and transport charges, shown on the bill one by one; when any is set, other charges are their sum.</summary>
+    public decimal Coolie { get; set; }
+    public decimal Freight { get; set; }
     public decimal RoundOff { get; set; }
     public decimal NetAmount { get; set; }
 
@@ -139,6 +145,8 @@ public class TradeLine : Entity
     public string HsnCode { get; set; } = "";
     public string Uom { get; set; } = "";
     public decimal Qty { get; set; }
+    /// <summary>Pieces (sheets, rods) on the line, for goods sold by weight: shown on the bill, the quantity stays the weight.</summary>
+    public decimal Pieces { get; set; }
     public decimal Rate { get; set; }
     public decimal DiscountPercent { get; set; }
     public decimal DiscountAmount { get; set; }
@@ -207,7 +215,7 @@ public static class DocumentCalculator
         {
             var net = afterLineDiscount[i] - l.BillDiscountShare;
             var unit = l.Qty > 0 ? net / l.Qty : 0;
-            l.TaxRate = TaxRules.Rate(slabsFor(l.VariantId), d.Date, unit, d.PriceIncludesTax);
+            l.TaxRate = d.Type == DocType.Estimate ? 0 : TaxRules.Rate(slabsFor(l.VariantId), d.Date, unit, d.PriceIncludesTax);
             var exact = d.PriceIncludesTax ? net * 100 / (100 + l.TaxRate) : net;
             if (d.IsInterState)
             {

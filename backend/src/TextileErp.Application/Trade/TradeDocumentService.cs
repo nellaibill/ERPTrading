@@ -139,6 +139,8 @@ public partial class TradeDocumentService(IAppDbContext db, ICurrentUser user, F
             DueDate = null, PostedAt = null, CancelReason = null, Version = 0, Payments = [], Tendered = 0, ChangeGiven = 0,
             ShiftId = null, TerminalId = null, BillDiscount = target is DocType.SalesReturn or DocType.PurchaseReturn ? 0 : src.BillDiscount,
             OtherCharges = target is DocType.SalesReturn or DocType.PurchaseReturn ? 0 : src.OtherCharges,
+            Coolie = target is DocType.SalesReturn or DocType.PurchaseReturn ? 0 : src.Coolie,
+            Freight = target is DocType.SalesReturn or DocType.PurchaseReturn ? 0 : src.Freight,
             Lines = lines.Select(x => srcDto.Lines.First(dl => dl.Id == x.l.Id) with
             {
                 Id = 0, Qty = x.pending, SourceLineId = x.l.Id, PendingQty = null, SourceDocNo = src.DocNo,
@@ -189,6 +191,7 @@ public partial class TradeDocumentService(IAppDbContext db, ICurrentUser user, F
         e.PostedAt = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
 
+        if (e.Type == DocType.SalesInvoice) await CloseEstimatesAsync(e, ct);
         if (info.StockSign != 0) await PostStockAsync(e, ct);
         if (info.PostsLedger) await PostLedgerAsync(e, ct);
         await OnPostedAsync(e, ct);
@@ -285,7 +288,7 @@ public partial class TradeDocumentService(IAppDbContext db, ICurrentUser user, F
                  .Cr(SystemAccounts.InputCgst, e.Cgst).Cr(SystemAccounts.InputSgst, e.Sgst).Cr(SystemAccounts.InputIgst, e.Igst)
                  .Cr(SystemAccounts.FreightInward, e.OtherCharges).Cr(SystemAccounts.RoundOff, e.RoundOff);
                 break;
-            case DocType.SalesInvoice:
+            case DocType.SalesInvoice or DocType.Estimate:
                 if (e.Channel == SalesChannel.Counter)
                     foreach (var pay in e.Payments) j.Dr(PaymentAccount(pay.Mode), pay.Amount, pay.Mode == PaymentMode.Credit ? p : null);
                 else j.Dr(SystemAccounts.Debtors, e.NetAmount, p);
@@ -352,6 +355,27 @@ public partial class TradeDocumentService(IAppDbContext db, ICurrentUser user, F
         return await GetAsync(id, ct);
     }
 
+    /// <summary>
+    /// An invoice made from an estimate takes its place: the estimate is closed and its stock and amount owed are taken back,
+    /// so the invoice moves the goods and the money once. The whole estimate is closed, even if the invoice left lines out.
+    /// </summary>
+    private async Task CloseEstimatesAsync(TradeDocument e, CancellationToken ct)
+    {
+        var sourceLines = e.Lines.Where(l => l.SourceLineId is not null).Select(l => l.SourceLineId!.Value).ToList();
+        if (sourceLines.Count == 0) return;
+        var estimates = await db.Set<TradeDocument>()
+            .Where(d => d.Type == DocType.Estimate && d.Status == DocStatus.Posted && d.Lines.Any(l => sourceLines.Contains(l.Id)))
+            .ToListAsync(ct);
+        foreach (var est in estimates)
+        {
+            est.Status = DocStatus.Cancelled;
+            est.CancelReason = $"Turned into {e.DocNo}";
+            await db.SaveChangesAsync(ct);
+            await stock.ReverseAsync(est.Type.ToString(), est.Id, e.Date, ct);
+            await ledger.ReverseAsync(est.Type.ToString(), est.Id, e.Date, ct);
+        }
+    }
+
     /// <summary>Extension points used by the sales counter (credit vouchers), in TradeDocumentService.Hooks.cs.</summary>
     private partial Task OnPostedAsync(TradeDocument e, CancellationToken ct);
     private partial Task OnCancellingAsync(TradeDocument e, CancellationToken ct);
@@ -410,7 +434,8 @@ public partial class TradeDocumentService(IAppDbContext db, ICurrentUser user, F
         e.SalesmanId = d.SalesmanId;
         (e.Transport, e.VehicleNo, e.LrNo, e.Remarks) = (d.Transport, d.VehicleNo, d.LrNo, d.Remarks);
         e.BillDiscount = d.BillDiscount;
-        e.OtherCharges = d.OtherCharges;
+        (e.Coolie, e.Freight) = (Math.Max(0, d.Coolie), Math.Max(0, d.Freight));
+        e.OtherCharges = e.Coolie + e.Freight > 0 ? e.Coolie + e.Freight : d.OtherCharges;
         (e.TerminalId, e.ShiftId, e.Tendered, e.ChangeGiven) = (d.TerminalId, d.ShiftId, d.Tendered, d.ChangeGiven);
 
         await ApplyLinesAsync(e, d, ct);
@@ -467,7 +492,7 @@ public partial class TradeDocumentService(IAppDbContext db, ICurrentUser user, F
                 NewLotNo = v.Item.TrackLots ? l.NewLotNo?.Trim() : null,
                 Shade = v.Item.TrackLots ? l.Shade?.Trim() : null,
                 Description = Describe(v), HsnCode = v.Item.HsnCode, Uom = v.Item.Uom!.Code,
-                Qty = l.Qty, Rate = Money.R2(l.Rate), DiscountPercent = Math.Clamp(l.DiscountPercent, 0, 100),
+                Qty = l.Qty, Pieces = Math.Max(0, l.Pieces), Rate = Money.R2(l.Rate), DiscountPercent = Math.Clamp(l.DiscountPercent, 0, 100),
                 DiscountAmount = l.DiscountPercent > 0 ? 0 : l.DiscountAmount,
                 SalesmanId = l.SalesmanId ?? e.SalesmanId, SourceLineId = l.SourceLineId,
             };
@@ -598,11 +623,11 @@ public partial class TradeDocumentService(IAppDbContext db, ICurrentUser user, F
                     l.TaxableAmount, l.TaxRate, l.Cgst, l.Sgst, l.Igst, l.LineTotal, l.SalesmanId, l.SourceLineId,
                     d.Status == DocStatus.Posted ? l.Qty - consumed.GetValueOrDefault(l.Id) : null,
                     l.SourceLineId is { } s ? srcNos.GetValueOrDefault(s) : null,
-                    l.SalesmanId is { } sm ? salesmen.GetValueOrDefault(sm)?.Code : null);
+                    l.SalesmanId is { } sm ? salesmen.GetValueOrDefault(sm)?.Code : null, l.Pieces);
             }).ToList(),
             d.Payments.Select(p => new PaymentDto(p.Mode, p.Amount, p.Reference)).ToList(), d.Version, d.EwayBillNo, d.EwayBillDate,
             string.IsNullOrWhiteSpace(billedBy) ? null : billedBy,
             d.SalesmanId is { } bsm ? salesmen.GetValueOrDefault(bsm)?.Name : null,
-            loyalty?.Earned, loyalty?.Redeemed, loyalty?.Balance, balanceDue);
+            loyalty?.Earned, loyalty?.Redeemed, loyalty?.Balance, balanceDue, d.Coolie, d.Freight);
     }
 }

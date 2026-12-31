@@ -119,7 +119,7 @@ export function DocumentPrint({ doc, company, size }: { doc: TradeDoc; company?:
               {showCode && <td>{l.sku}</td>}
               {showHsn && <td className="c">{l.hsnCode}</td>}
               {showEmp && <td className="c">{l.salesmanCode}</td>}
-              <td className="r">{qty(l.qty)} {l.uom}</td>
+              <td className="r">{qty(l.qty)} {l.uom}{l.pieces ? <div className="muted">{qty(l.pieces)} pcs</div> : null}</td>
               <td className="r">{money(l.rate)}</td>
               {showDiscount && <td className="r">{l.discountAmount ? money(l.discountAmount) : ''}</td>}
               <td className="r">{money(l.taxableAmount)}</td>
@@ -189,9 +189,14 @@ export function DocumentPrint({ doc, company, size }: { doc: TradeDoc; company?:
             <tbody>
               {doc.billDiscount > 0 && <tr><td>Bill discount</td><td className="r">− {money(doc.billDiscount)}</td></tr>}
               <tr><td>Taxable value</td><td className="r">{money(doc.taxableAmount)}</td></tr>
-              {igst ? <tr><td>IGST</td><td className="r">{money(doc.igst)}</td></tr>
+              {doc.type === 'Estimate' ? null : igst ? <tr><td>IGST</td><td className="r">{money(doc.igst)}</td></tr>
                 : <><tr><td>CGST</td><td className="r">{money(doc.cgst)}</td></tr><tr><td>SGST</td><td className="r">{money(doc.sgst)}</td></tr></>}
-              {doc.otherCharges !== 0 && <tr><td>Freight / other charges</td><td className="r">{money(doc.otherCharges)}</td></tr>}
+              {doc.coolie || doc.freight
+                ? <>
+                    {!!doc.coolie && <tr><td>Coolie</td><td className="r">{money(doc.coolie)}</td></tr>}
+                    {!!doc.freight && <tr><td>Freight</td><td className="r">{money(doc.freight)}</td></tr>}
+                  </>
+                : doc.otherCharges !== 0 && <tr><td>Freight / other charges</td><td className="r">{money(doc.otherCharges)}</td></tr>}
               {doc.roundOff !== 0 && <tr><td>Round off</td><td className="r">{money(doc.roundOff)}</td></tr>}
               <tr className="net"><td>Total</td><td className="r">₹ {money(doc.netAmount)}</td></tr>
             </tbody>

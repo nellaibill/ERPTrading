@@ -12,7 +12,7 @@ import { docMeta, type TradeDoc } from './docMeta'
 
 const EWAY_THRESHOLD = 50000
 const PORTAL = 'https://ewaybillgst.gov.in'
-const SALES_TYPES = ['Quotation', 'SalesOrder', 'DeliveryChallan', 'SalesInvoice', 'SalesReturn']
+const SALES_TYPES = ['Quotation', 'SalesOrder', 'DeliveryChallan', 'SalesInvoice', 'SalesReturn', 'Estimate']
 
 type Profit = { taxable: number; cost: number; profit: number; marginPercent: number | null; estimated: boolean }
 

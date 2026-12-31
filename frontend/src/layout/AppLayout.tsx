@@ -68,7 +68,7 @@ export function AppLayout({ routePatterns }: { routePatterns: string[] }) {
   const bottom = bottomBar.filter((b) => exists(b.path) && hasPermission(user, b.perm))
   const go = (path: string) => { nav(path); setMenuOpen(false) }
   const brand = (collapsed: boolean) => (
-    <div className="brand">{collapsed ? 'TE' : 'Textile ERP'}</div>
+    <div className="brand">{collapsed ? 'EB' : 'EasyBilling Trading'}</div>
   )
   const sideMenu = (
     <Menu

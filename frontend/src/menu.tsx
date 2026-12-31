@@ -45,6 +45,7 @@ export const menu: MenuGroup[] = [
     icon: <ShoppingCartOutlined />,
     children: [
       { path: '/docs/SalesInvoice', label: 'Sales invoices', perm: P.SalesView },
+      { path: '/docs/Estimate', label: 'Estimates', perm: P.SalesView },
       { path: '/docs/DeliveryChallan', label: 'Delivery challans', perm: P.SalesView },
       { path: '/docs/Quotation', label: 'Quotations', perm: P.SalesView, advanced: true },
       { path: '/docs/SalesOrder', label: 'Sales orders', perm: P.SalesView, advanced: true },

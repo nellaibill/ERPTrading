@@ -17,7 +17,7 @@ export const docTypeLabel = (t: string) =>
   ({
     StockOpening: 'Opening stock', StockAdjustment: 'Adjustment', StockTransfer: 'Transfer', StockStockCount: 'Stock count',
     GoodsReceipt: 'Goods receipt', PurchaseInvoice: 'Purchase invoice', PurchaseReturn: 'Purchase return',
-    DeliveryChallan: 'Delivery challan', SalesInvoice: 'Sales invoice', SalesReturn: 'Sales return', Opening: 'Opening balance',
+    DeliveryChallan: 'Delivery challan', SalesInvoice: 'Sales invoice', SalesReturn: 'Sales return', Estimate: 'Estimate', Opening: 'Opening balance',
   })[t] ?? t
 
 export function StockPage() {
