@@ -75,7 +75,7 @@ public class TradingBillTests(ApiFixture api)
         var pi = await api.PostDocAsync(Doc(DocType.PurchaseInvoice, shop, supplier.Id, api.Today,
             Line(two.Variants[0].Id, 500, 70) with { Pieces = 14 }, Line(rod.Variants[0].Id, 500, 76)));
 
-        var r = await api.GetAsync<ReportResult>($"reports/supplier-summary?partyId={supplier.Id}");
+        var r = await api.GetAsync<ReportResult>($"reports/supplier-summary?partyId={supplier.Id}&uom=KG");
         var total = r.Rows.Single(x => Equals(x["item"]?.ToString(), "Total"));
         Assert.Equal(1000m, ((JsonElement)total["qty"]!).GetDecimal());
         Assert.Equal(14m, ((JsonElement)total["pieces"]!).GetDecimal());

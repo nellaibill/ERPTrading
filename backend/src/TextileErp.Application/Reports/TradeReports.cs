@@ -312,18 +312,16 @@ public class BillProfitReport(IAppDbContext db) : IReport
     }
 }
 
-/// <summary>What was bought from each supplier, item by item, in kg and value, with the supplier's total and what is owed now.</summary>
+/// <summary>What was bought from each supplier, item by item, with the supplier's total and what is owed now; one unit (KG) can be picked.</summary>
 public class SupplierSummaryReport(IAppDbContext db) : IReport
 {
     public string Key => "supplier-summary";
-    public string Title => "Supplier summary (kg and value)";
+    public string Title => "Supplier purchase summary";
     public string Group => "Purchase";
-    public string Description => "Kg and value bought from each supplier, item by item, with the total and what is owed now.";
+    public string Description => "Quantity and value bought from each supplier, item by item, with what is owed now. Pick a unit, such as KG, for its totals.";
     public string Permission => Permissions.ReportsView;
-    public IReadOnlyList<ReportParam> Params => [TradeParams.From, TradeParams.To, new("partyId", "Supplier", "supplier")];
-
-    /// <summary>Weight units counted into the kg totals.</summary>
-    private const string Kg = "CASE upper(l.uom) WHEN 'KG' THEN 1 WHEN 'KGS' THEN 1 WHEN 'QTL' THEN 100 WHEN 'TON' THEN 1000 ELSE 0 END";
+    public IReadOnlyList<ReportParam> Params => [TradeParams.From, TradeParams.To, new("partyId", "Supplier", "supplier"),
+        new("uom", "Unit", "select", Default: "", Options: [new("", "All units"), .. new[] { "KG", "PCS", "MTR", "SET", "PAIR", "BOX" }.Select(u => new ReportOption(u, u))])];
 
     public async Task<ReportResult> RunAsync(ReportArgs a, CancellationToken ct)
     {
@@ -333,13 +331,13 @@ public class SupplierSummaryReport(IAppDbContext db) : IReport
             """;
         var lines = await Sql.RowsAsync(db, $"""
             SELECT d.party_id AS "partyId", p.name AS supplier, l.description AS item, l.uom,
-                   sum(s * l.qty) AS qty, sum(s * l.pieces) AS pieces, sum(s * l.taxable_amount) AS value, sum(s * l.qty * {Kg}) AS kg
+                   sum(s * l.qty) AS qty, sum(s * l.pieces) AS pieces, sum(s * l.taxable_amount) AS value
             FROM trade_documents d JOIN trade_lines l ON l.trade_document_id = d.id JOIN parties p ON p.id = d.party_id
             CROSS JOIN LATERAL (SELECT {TradeParams.PurchaseSign} AS s) x
-            WHERE {where}
+            WHERE {where} AND ($4::text IS NULL OR upper(l.uom) = upper($4))
             GROUP BY d.party_id, p.name, l.description, l.uom
             ORDER BY p.name, l.description
-            """, ct, a.From, a.To, a.Id("partyId"));
+            """, ct, a.From, a.To, a.Id("partyId"), a["uom"]);
         var bills = (await Sql.RowsAsync(db, $"""
             SELECT d.party_id AS "partyId", sum(s * d.net_amount) AS net
             FROM trade_documents d CROSS JOIN LATERAL (SELECT {TradeParams.PurchaseSign} AS s) x
@@ -355,7 +353,10 @@ public class SupplierSummaryReport(IAppDbContext db) : IReport
             """, ct)).ToDictionary(r => Convert.ToInt64(r["partyId"]), r => r.Dec("owed"));
 
         var rows = new List<Dictionary<string, object?>>();
-        decimal kgAll = 0, piecesAll = 0, valueAll = 0, netAll = 0, owedAll = 0;
+        // A quantity total only means something in one unit: the unit picked, or the only one on the bills.
+        var units = lines.Select(r => r["uom"]?.ToString()?.ToUpperInvariant()).Distinct().ToList();
+        var unit = units.Count == 1 ? units[0] : null;
+        decimal qtyAll = 0, piecesAll = 0, valueAll = 0, netAll = 0, owedAll = 0;
         foreach (var supplier in lines.GroupBy(r => Convert.ToInt64(r["partyId"])))
         {
             rows.Add(Styled("group", 0, ("item", supplier.First()["supplier"])));
@@ -365,18 +366,18 @@ public class SupplierSummaryReport(IAppDbContext db) : IReport
                 row["_indent"] = 1;
                 rows.Add(row);
             }
-            var (kg, pieces, value) = (supplier.Sum(r => r.Dec("kg")), supplier.Sum(r => r.Dec("pieces")), supplier.Sum(r => r.Dec("value")));
+            var (qty, pieces, value) = (supplier.Sum(r => r.Dec("qty")), supplier.Sum(r => r.Dec("pieces")), supplier.Sum(r => r.Dec("value")));
             var (net, due) = (bills.GetValueOrDefault(supplier.Key), owed.GetValueOrDefault(supplier.Key));
-            rows.Add(Styled("total", 1, ("item", "Total"), ("uom", kg != 0 ? "KG" : null), ("qty", kg != 0 ? kg : null), ("pieces", pieces),
+            rows.Add(Styled("total", 1, ("item", "Total"), ("uom", unit), ("qty", unit is null ? null : qty), ("pieces", pieces),
                 ("value", value), ("net", net), ("owed", due)));
-            (kgAll, piecesAll, valueAll, netAll, owedAll) = (kgAll + kg, piecesAll + pieces, valueAll + value, netAll + net, owedAll + due);
+            (qtyAll, piecesAll, valueAll, netAll, owedAll) = (qtyAll + qty, piecesAll + pieces, valueAll + value, netAll + net, owedAll + due);
         }
         if (rows.Count > 0)
-            rows.Add(Styled("total", 0, ("item", "All suppliers"), ("uom", kgAll != 0 ? "KG" : null), ("qty", kgAll != 0 ? kgAll : null),
+            rows.Add(Styled("total", 0, ("item", "All suppliers"), ("uom", unit), ("qty", unit is null ? null : qtyAll),
                 ("pieces", piecesAll), ("value", valueAll), ("net", netAll), ("owed", owedAll)));
         return new ReportResult(Title, ReportArgs.Period(a.From, a.To),
             [new("item", "Supplier / item"), new("uom", "Unit"), new("qty", "Qty", ColType.Qty), new("pieces", "Pcs", ColType.Qty),
-             new("value", "Value (before GST)", ColType.Money), new("net", "Bill amount", ColType.Money), new("owed", "Owed now", ColType.Money)],
+             new("value", "Value (before GST)", ColType.Money), new("net", "Bills (all items)", ColType.Money), new("owed", "Owed now", ColType.Money)],
             rows, ShowTotals: false);
     }
 }
