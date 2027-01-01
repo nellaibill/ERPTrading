@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { Avatar, Button, Drawer, Dropdown, Grid, Layout, Menu, Modal, Select, Space, Spin, Typography } from 'antd'
-import { KeyOutlined, LogoutOutlined, MenuFoldOutlined, MenuOutlined, MenuUnfoldOutlined, UserOutlined } from '@ant-design/icons'
+import { KeyOutlined, LogoutOutlined, MenuFoldOutlined, MenuOutlined, MenuUnfoldOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons'
 import { matchPath, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Paged } from '../api/client'
@@ -11,6 +11,8 @@ import { bottomBar, menu, type MenuLeaf } from '../menu'
 import { useCompany } from '../pages/admin/CompanyPage'
 
 const { Header, Sider, Content } = Layout
+/** Menu key of the EasyBilling Staff link, which opens the add-on in a new tab instead of a page here. */
+const STAFF = 'staff-payroll'
 
 export function AppLayout({ routePatterns }: { routePatterns: string[] }) {
   const { user, branchId, refreshToken, setBranch, setUser, clear } = useAuth()
@@ -44,6 +46,13 @@ export function AppLayout({ routePatterns }: { routePatterns: string[] }) {
   const oneLocation = (locations.data?.total ?? 2) <= 1
   const shown = (c: MenuLeaf) => !(simple && (c.advanced || (c.manyLocations && oneLocation)))
 
+  // EasyBilling Staff (attendance and payroll) is an add-on on the same PC: its menu item shows only while it is installed and running.
+  const staff = useQuery({
+    queryKey: ['staff-link'], staleTime: 300_000, enabled: ready, retry: false,
+    queryFn: () => api.get<{ available: boolean; port: number }>('/staff-link'),
+  })
+  const staffUrl = staff.data?.available ? `http://${window.location.hostname}:${staff.data.port}` : null
+
   const items = useMemo(
     () =>
       menu
@@ -54,9 +63,10 @@ export function AppLayout({ routePatterns }: { routePatterns: string[] }) {
             .map((c) => ({ key: c.path, label: c.label }))
           return children.length ? { key: g.key, icon: g.icon, label: g.label, children } : null
         })
-        .filter((x) => x !== null),
+        .filter((x) => x !== null)
+        .concat(staffUrl ? [{ key: STAFF, icon: <TeamOutlined />, label: 'Staff & Payroll' }] : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [user, routePatterns, has, simple, oneLocation],
+    [user, routePatterns, has, simple, oneLocation, staffUrl],
   )
 
   if (!user) return <Navigate to="/login" replace state={{ from: loc.pathname }} />
@@ -66,7 +76,11 @@ export function AppLayout({ routePatterns }: { routePatterns: string[] }) {
     .sort((a, b) => b.length - a.length)[0]
   const openGroup = menu.find((g) => g.children?.some((c) => c.path === selected))?.key
   const bottom = bottomBar.filter((b) => exists(b.path) && hasPermission(user, b.perm))
-  const go = (path: string) => { nav(path); setMenuOpen(false) }
+  const go = (path: string) => {
+    if (path === STAFF) window.open(staffUrl!, '_blank', 'noopener')
+    else nav(path)
+    setMenuOpen(false)
+  }
   const brand = (collapsed: boolean) => (
     <div className="brand">{collapsed ? 'EB' : 'EasyBilling Trading'}</div>
   )

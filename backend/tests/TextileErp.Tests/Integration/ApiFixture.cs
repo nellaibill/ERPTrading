@@ -24,6 +24,8 @@ public sealed class ApiFixture : IAsyncLifetime
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
     /// <summary>The admin's own password, set at the start of the run in place of the starting one.</summary>
     public const string AdminPassword = "Admin@2026";
+    /// <summary>The key EasyBilling Staff sends with a month's salary (StaffLink:Key).</summary>
+    public const string StaffLinkKey = "test-staff-link-key";
 
     private readonly string database = $"textile_erp_test_{Guid.NewGuid():N}"[..32];
     private WebApplicationFactory<Program>? factory;
@@ -48,6 +50,7 @@ public sealed class ApiFixture : IAsyncLifetime
         // Read by Program's builder before the test host can override settings; the app creates and migrates the database.
         Environment.SetEnvironmentVariable("ConnectionStrings__Default", ConnectionString);
         Environment.SetEnvironmentVariable("Seed__DemoData", "false");
+        Environment.SetEnvironmentVariable("StaffLink__Key", StaffLinkKey);
         factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b.UseEnvironment("Development"));
         Client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("http://localhost/api/v1/") });
 
