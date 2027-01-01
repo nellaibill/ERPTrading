@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds the Textile ERP for installation on the shop server.
+  Builds the EasyBilling Trading for installation on the shop server.
 
 .DESCRIPTION
   Builds the React app, publishes the .NET API as a self-contained Windows x64 app (the server needs no .NET install),
@@ -9,10 +9,10 @@
 
 .EXAMPLE
   .\deploy\publish.ps1
-  .\deploy\publish.ps1 -Output D:\Release\TextileErp
+  .\deploy\publish.ps1 -Output D:\Release\TradingErp
 #>
 param(
-    [string]$Output = (Join-Path $PSScriptRoot '..\dist\TextileErp'),
+    [string]$Output = (Join-Path $PSScriptRoot '..\dist\TradingErp'),
     # Use the node_modules already installed (for a quick rebuild on a developer machine).
     [switch]$SkipInstall
 )
@@ -36,7 +36,7 @@ if (Test-Path $Output) {
     # Keep nothing from an older build except what an installed copy would need (there is none in a build folder).
     Remove-Item $Output -Recurse -Force
 }
-dotnet publish (Join-Path $root 'backend\src\TextileErp.Api') -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o $Output
+dotnet publish (Join-Path $root 'backend\src\TradingErp.Api') -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o $Output
 if ($LASTEXITCODE) { throw "dotnet publish failed" }
 
 Write-Host "3/4 Adding the web app..." -ForegroundColor Cyan

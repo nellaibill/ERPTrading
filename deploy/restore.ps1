@@ -13,12 +13,12 @@
   Run it as Administrator when the service is installed (it reads App_Data\pgpass.conf and stops the service).
 
 .EXAMPLE
-  .\deploy\restore.ps1 -File C:\TextileErp\backups\textile_erp_2026-12-20_220000_daily.dump -Drill
-  .\deploy\restore.ps1 -File C:\TextileErp\backups\textile_erp_2026-12-20_220000_daily.dump
+  .\deploy\restore.ps1 -File C:\TradingErp\backups\trading_erp_2026-12-20_220000_daily.dump -Drill
+  .\deploy\restore.ps1 -File C:\TradingErp\backups\trading_erp_2026-12-20_220000_daily.dump
 #>
 param(
     [Parameter(Mandatory)][string]$File,
-    [string]$InstallDir = 'C:\TextileErp',
+    [string]$InstallDir = 'C:\TradingErp',
     [switch]$Drill,
     [switch]$Force,
     [string]$PgBin

@@ -1,6 +1,6 @@
 # First shop: trial and go-live checklist
 
-For whoever installs Textile ERP at the first paying shop. [DEPLOYMENT.md](DEPLOYMENT.md) has the install details; this
+For whoever installs EasyBilling Trading at the first paying shop. [DEPLOYMENT.md](DEPLOYMENT.md) has the install details; this
 list is the order to do things in and what "working" looks like at each step. Tick each box with a name and date.
 
 ## 1. Before the visit
@@ -19,7 +19,7 @@ Ask the shop for these a few days before, so the visit is spent testing, not col
 On the developer PC:
 
 - [ ] `main` is pushed and its tests pass.
-- [ ] `.\deploy\publish.ps1`, then note the version in `dist\TextileErp\version.txt`.
+- [ ] `.\deploy\publish.ps1`, then note the version in `dist\TradingErp\version.txt`.
 - [ ] Copy the package and the PostgreSQL 18 installer to a USB drive.
 
 ## 2. Install (about an hour)
@@ -72,7 +72,7 @@ The receipt printer must be that PC's default printer.
       credit; a sales return and an exchange; a purchase invoice; a receipt from a customer; a payment to a supplier;
       a stock transfer; the shift close; the day summary.
 - [ ] Note every question staff ask; fix the setup or show them again.
-- [ ] `.\deploy\restore.ps1 -File C:\TextileErp\backups\<the clean-setup file>.dump` so the practice entries are gone
+- [ ] `.\deploy\restore.ps1 -File C:\TradingErp\backups\<the clean-setup file>.dump` so the practice entries are gone
       and bill numbers start from 1.
 
 ## 6. Load the real data

@@ -1,5 +1,5 @@
 """
-Load test for the Textile ERP API. Run it ONLY against a scratch database: it imports 3,000 items, posts
+Load test for the EasyBilling Trading API. Run it ONLY against a scratch database: it imports 3,000 items, posts
 opening stock and bills 1,000 counter sales. Needs Python 3 with openpyxl.
 
 Start an API instance on an empty scratch database (for example port 5082), then:
@@ -54,7 +54,7 @@ def summary(name, xs): print(f'  {name:<34} n={len(xs):>5}  p50={statistics.medi
 login, _ = call('POST', '/auth/login', {'username': 'admin', 'password': 'Admin@123'})
 token = login['accessToken']
 company, _ = call('GET', '/admin/company')
-company.update(name='Perf Textiles', stateCode='33', gstin='33ABCDE1234F1Z7')
+company.update(name='Perf Traders', stateCode='33', gstin='33ABCDE1234F1Z7')
 call('PUT', '/admin/company', company)
 
 LOAD = len(sys.argv) < 4  # pass a third argument to skip the data load on a rerun

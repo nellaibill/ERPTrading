@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Backs up the Textile ERP database (pg_dump custom format), checks the file, and removes old backups.
+  Backs up the EasyBilling Trading database (pg_dump custom format), checks the file, and removes old backups.
 
 .DESCRIPTION
   Reads the database details from appsettings.Production.json and the password from App_Data\pgpass.conf,
@@ -14,7 +14,7 @@
   .\deploy\backup.ps1 -CopyTo E:\ErpBackups -KeepDays 60
 #>
 param(
-    [string]$InstallDir = 'C:\TextileErp',
+    [string]$InstallDir = 'C:\TradingErp',
     [string]$Destination,
     [string]$CopyTo,
     [int]$KeepDays = 30,

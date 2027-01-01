@@ -1,13 +1,13 @@
 #Requires -RunAsAdministrator
 <#
 .SYNOPSIS
-  Removes the Textile ERP Windows service, its firewall rule and the scheduled backup.
+  Removes the EasyBilling Trading Windows service, its firewall rule and the scheduled backup.
 
 .DESCRIPTION
   The database, the backups and the folder (settings, keys, logs) are kept, so reinstalling picks up where you left off.
   To remove them as well, delete the folder and drop the database yourself after taking a last backup.
 #>
-param([string]$InstallDir = 'C:\TextileErp')
+param([string]$InstallDir = 'C:\TradingErp')
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\common.ps1"
 
@@ -24,13 +24,13 @@ if ($svc) {
     Write-Host "The $ServiceName service is not installed."
 }
 
-Get-NetFirewallRule -DisplayName 'Textile ERP (TCP *' -ErrorAction SilentlyContinue | ForEach-Object {
+Get-NetFirewallRule -DisplayName 'EasyBilling Trading (TCP *' -ErrorAction SilentlyContinue | ForEach-Object {
     Write-Step "Removing firewall rule '$($_.DisplayName)'"
     Remove-NetFirewallRule -Name $_.Name
 }
-if (Get-ScheduledTask -TaskName 'TextileErp nightly backup' -ErrorAction SilentlyContinue) {
+if (Get-ScheduledTask -TaskName 'TradingErp nightly backup' -ErrorAction SilentlyContinue) {
     Write-Step "Removing the scheduled backup"
-    Unregister-ScheduledTask -TaskName 'TextileErp nightly backup' -Confirm:$false
+    Unregister-ScheduledTask -TaskName 'TradingErp nightly backup' -Confirm:$false
 }
 
 Write-Host ""

@@ -39,7 +39,7 @@ export const useAuth = create<AuthState>()(
       setBranch: (branchId) => set({ branchId }),
       clear: () => set({ accessToken: undefined, refreshToken: undefined, user: undefined }),
     }),
-    { name: 'textile-erp-auth' },
+    { name: 'trading-erp-auth' },
   ),
 )
 

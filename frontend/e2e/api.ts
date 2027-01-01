@@ -25,7 +25,7 @@ export class Api {
   /** A fresh database has no company state yet, and invoices cannot be posted without it. */
   async ensureCompany() {
     const c = await this.call<Record<string, unknown>>('GET', '/admin/company')
-    if (!c.stateCode) await this.call('PUT', '/admin/company', { ...c, name: c.name || 'E2E Textiles', stateCode: '33' })
+    if (!c.stateCode) await this.call('PUT', '/admin/company', { ...c, name: c.name || 'E2E Traders', stateCode: '33' })
   }
 
   private async idOf(url: string, match: (x: Record<string, unknown>) => boolean) {

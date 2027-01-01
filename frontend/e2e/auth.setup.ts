@@ -15,6 +15,6 @@ setup('sign in once for all tests', async ({ page, request }) => {
   expect(await forced.isVisible(), `${user} must change the password first: sign in once by hand, then set E2E_PASSWORD`).toBeFalsy()
 
   // No print dialogs during the tests.
-  await page.evaluate(() => localStorage.setItem('textile-erp-autoprint', 'off'))
+  await page.evaluate(() => localStorage.setItem('trading-erp-autoprint', 'off'))
   await page.context().storageState({ path: 'e2e/.auth/admin.json' })
 })

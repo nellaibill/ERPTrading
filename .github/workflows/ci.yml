@@ -26,7 +26,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      TEXTILE_ERP_TEST_DB: Host=localhost;Port=5432;Username=postgres;Password=ci-only-password
+      TRADING_ERP_TEST_DB: Host=localhost;Port=5432;Username=postgres;Password=ci-only-password
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -38,21 +38,21 @@ jobs:
 
       - name: Restore
         working-directory: backend
-        run: dotnet restore TextileErp.slnx
+        run: dotnet restore TradingErp.slnx
 
       - name: Build
         working-directory: backend
-        run: dotnet build TextileErp.slnx --no-restore -c Release
+        run: dotnet build TradingErp.slnx --no-restore -c Release
 
       - name: Check the database model matches the migrations
         working-directory: backend
         run: |
           dotnet tool restore
-          dotnet ef migrations has-pending-model-changes --project src/TextileErp.Infrastructure --startup-project src/TextileErp.Api --no-build --configuration Release
+          dotnet ef migrations has-pending-model-changes --project src/TradingErp.Infrastructure --startup-project src/TradingErp.Api --no-build --configuration Release
 
       - name: Test (unit and API tests against PostgreSQL)
         working-directory: backend
-        run: dotnet test TextileErp.slnx --no-build -c Release
+        run: dotnet test TradingErp.slnx --no-build -c Release
 
   frontend:
     runs-on: ubuntu-latest

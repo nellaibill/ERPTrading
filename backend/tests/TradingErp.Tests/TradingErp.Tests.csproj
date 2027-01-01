@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="TradingErp.Domain" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TradingErp.Application\TradingErp.Application.csproj" />
+    <ProjectReference Include="..\..\src\TradingErp.Infrastructure\TradingErp.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\TradingErp.Api\TradingErp.Api.csproj" />
+  </ItemGroup>
+
+</Project>

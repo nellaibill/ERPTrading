@@ -218,7 +218,7 @@ function LowStockCard({ data }: { data: Dashboard }) {
 }
 
 /**
- * A new install starts with a placeholder company ("My Textiles", no GSTIN, no state), and bills refuse to post until
+ * A new install starts with a placeholder company ("My Shop", or "My Textiles" on older installs; no GSTIN, no state), and bills refuse to post until
  * the GSTIN or state is set. Say so on the first screen, not after the first bill has been typed in.
  */
 function SetupReminder() {
@@ -232,7 +232,7 @@ function SetupReminder() {
   if (!c) return null
   const blocksBills = !c.gstin && !c.stateCode
   const missing = [
-    (!c.name || c.name.trim() === 'My Textiles') && "the shop's name",
+    (!c.name || ['My Shop', 'My Textiles'].includes(c.name.trim())) && "the shop's name",
     blocksBills && 'the GSTIN (or the state, if the shop is not GST-registered)',
     !c.address && 'the address',
   ].filter(Boolean) as string[]

@@ -218,7 +218,7 @@ export function DocumentPrint({ doc, company, size }: { doc: TradeDoc; company?:
   )
 }
 
-const sizeKey = 'textile-erp-paper'
+const sizeKey = 'trading-erp-paper'
 
 /** Print preview with paper-size choice. */
 export function PrintModal({ doc, open, onClose }: { doc: TradeDoc; open: boolean; onClose: () => void }) {

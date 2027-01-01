@@ -1,4 +1,4 @@
-# Textile ERP: installing and running it at the shop
+# EasyBilling Trading: installing and running it at the shop
 
 The app runs on one Windows PC or server in the shop (the "server"). Every counter, office PC and phone on the shop
 network opens it in a browser. Nothing goes to the internet.
@@ -7,7 +7,7 @@ Setting up a new shop? Work through [FIRST_SHOP_TRIAL.md](FIRST_SHOP_TRIAL.md): 
 trial and the go-live checks. This file has the details it points to.
 
 ```
-Counter PCs / office PCs / phones ──(shop network, http://<server-ip>:5080)──> Server: TextileErp service ──> PostgreSQL
+Counter PCs / office PCs / phones ──(shop network, http://<server-ip>:5080)──> Server: TradingErp service ──> PostgreSQL
 ```
 
 ## 1. What the server needs
@@ -27,8 +27,8 @@ Counter PCs / office PCs / phones ──(shop network, http://<server-ip>:5080)�
 .\deploy\publish.ps1
 ```
 
-This builds the web app and the server into `dist\TextileErp` (about 130 MB). Copy that folder to the server,
-for example to `D:\Setup\TextileErp`.
+This builds the web app and the server into `dist\TradingErp` (about 130 MB). Copy that folder to the server,
+for example to `D:\Setup\TradingErp`.
 
 ## 3. First install (on the server)
 
@@ -41,16 +41,16 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 It asks for the PostgreSQL `postgres` password once, then:
 
-- copies the app to `C:\TextileErp`;
-- creates a database login `textile_erp` with a long random password, and the database `textile_erp`;
-- writes the connection to `C:\TextileErp\appsettings.Production.json` and `App_Data\pgpass.conf`. Only Administrators,
+- copies the app to `C:\TradingErp`;
+- creates a database login `trading_erp` with a long random password, and the database `trading_erp`;
+- writes the connection to `C:\TradingErp\appsettings.Production.json` and `App_Data\pgpass.conf`. Only Administrators,
   SYSTEM and the service can read them. The password is never shown and is not stored anywhere else;
-- installs the **TextileErp** Windows service under its own low-privilege account (`NT SERVICE\TextileErp`), starting
+- installs the **TradingErp** Windows service under its own low-privilege account (`NT SERVICE\TradingErp`), starting
   automatically after PostgreSQL and restarting itself if it stops;
 - opens port 5080 in Windows Firewall for **private and domain networks only**;
 - starts the service and prints the addresses to use.
 
-Options: `-Port 8080`, `-InstallDir D:\TextileErp`, `-DbHost 192.168.1.20` (PostgreSQL on another machine).
+Options: `-Port 8080`, `-InstallDir D:\TradingErp`, `-DbHost 192.168.1.20` (PostgreSQL on another machine).
 To use a database login you created yourself, leave out `-CreateDatabase` and type that login's password when asked.
 
 > If Windows reports the network as **Public**, the firewall rule does not apply. In Settings → Network, set the shop
@@ -87,7 +87,7 @@ laid out for 80 mm paper. Barcode labels print from **Items & stock → Barcode 
 ```
 
 - Runs every night at 22:00 as SYSTEM (also if nobody is signed in; a missed run happens when the PC is next on).
-- Writes `C:\TextileErp\backups\textile_erp_<date>_daily.dump`, checks that the file can be read back, keeps 30 days
+- Writes `C:\TradingErp\backups\trading_erp_<date>_daily.dump`, checks that the file can be read back, keeps 30 days
   (and always the 7 newest), and logs to `backups\backup.log`.
 - `-CopyTo` puts a second copy on another disk, a USB drive or a network share. **Keep one copy away from the server.**
   A backup on the same disk does not survive a failed disk, theft or ransomware. Take a USB copy home once a week.
@@ -106,7 +106,7 @@ Back up by hand at any time (before a year-end close, for example):
 ### Test your backups: a restore drill, once a month
 
 ```powershell
-.\deploy\restore.ps1 -File C:\TextileErp\backups\<newest>.dump -Drill
+.\deploy\restore.ps1 -File C:\TradingErp\backups\<newest>.dump -Drill
 ```
 
 This restores the backup into a scratch database, prints how many items, bills, vouchers and so on it holds next to
@@ -117,7 +117,7 @@ the live numbers, and drops the scratch database. The live data is not touched.
 Only when the data is lost or damaged. Everything entered after the backup is lost.
 
 ```powershell
-.\deploy\restore.ps1 -File C:\TextileErp\backups\<file>.dump
+.\deploy\restore.ps1 -File C:\TradingErp\backups\<file>.dump
 ```
 
 You type the database name to confirm. The script backs up the current data first (tag `before-restore`, so even a
@@ -127,7 +127,7 @@ starts the service again.
 ### Moving to a new server
 
 Install PostgreSQL and the app on the new server with `install-service.ps1 -CreateDatabase`. Copy the newest backup
-across and run `restore.ps1` with it. Also copy `C:\TextileErp\App_Data\jwt.key` from the old server; without it,
+across and run `restore.ps1` with it. Also copy `C:\TradingErp\App_Data\jwt.key` from the old server; without it,
 everyone only has to sign in again.
 
 ## 5. Loading data from Excel
@@ -167,11 +167,11 @@ To go back, reinstall the previous package and restore its `before-upgrade` back
 
 | | |
 |---|---|
-| Is it running? | `http://<server-ip>:5080/api/health` shows `"status":"ok"`. Or `Get-Service TextileErp`. |
-| Restart | `Restart-Service TextileErp` (as Administrator) |
-| Logs | `C:\TextileErp\logs\erp-<date>.log` (30 days kept); startup failures also go to Windows Event Viewer → Application |
+| Is it running? | `http://<server-ip>:5080/api/health` shows `"status":"ok"`. Or `Get-Service TradingErp`. |
+| Restart | `Restart-Service TradingErp` (as Administrator) |
+| Logs | `C:\TradingErp\logs\erp-<date>.log` (30 days kept); startup failures also go to Windows Event Viewer → Application |
 | Who changed what | **Administration → Audit log** in the app (simple mode off) |
-| Version | `C:\TextileErp\version.txt` |
+| Version | `C:\TradingErp\version.txt` |
 | Month end | After GSTR-1 and GSTR-3B are filed: **Administration → Financial years → Lock up to** the end of that month |
 | API reference | Developer PCs only (`/api/docs` in Development); the shop server doesn't show it |
 | Remove | `.\deploy\uninstall-service.ps1`: removes the service, firewall rule and scheduled backup; keeps data and backups |

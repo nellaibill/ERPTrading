@@ -27,7 +27,7 @@ import { PaymentModal } from './PaymentModal'
 import { OpenShiftCard } from './ShiftsPage'
 import { PrintReceipt, TerminalChooser, usePosTerminal, type Terminal } from './posShared'
 
-const autoPrintKey = 'textile-erp-autoprint'
+const autoPrintKey = 'trading-erp-autoprint'
 
 /** One tap pays the whole bill in that mode and saves it. Split, credit, vouchers and points are in the payment window. */
 const quickPay: { mode: PaymentMode; label: string; icon: React.ReactNode }[] = [

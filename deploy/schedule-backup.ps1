@@ -8,14 +8,14 @@
   .\deploy\schedule-backup.ps1 -At 23:30 -CopyTo E:\ErpBackups   # also copy each backup to a second disk
 #>
 param(
-    [string]$InstallDir = 'C:\TextileErp',
+    [string]$InstallDir = 'C:\TradingErp',
     [string]$At = '22:00',
     [string]$CopyTo,
     [int]$KeepDays = 30,
     [switch]$Remove
 )
 $ErrorActionPreference = 'Stop'
-$taskName = 'TextileErp nightly backup'
+$taskName = 'TradingErp nightly backup'
 
 if ($Remove) {
     Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
@@ -34,7 +34,7 @@ $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccou
 # Run a missed backup as soon as the server is back on; give up after 2 hours.
 $taskSettings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 2) -RestartCount 2 -RestartInterval (New-TimeSpan -Minutes 15)
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $taskSettings `
-    -Description 'Backs up the Textile ERP database (deploy\backup.ps1).' -Force | Out-Null
+    -Description 'Backs up the EasyBilling Trading database (deploy\backup.ps1).' -Force | Out-Null
 
 Write-Host "Nightly backup scheduled at $At, kept $KeepDays days, in $InstallDir\backups$(if ($CopyTo) { " and $CopyTo" })." -ForegroundColor Green
 Write-Host "Running it once now to check it works..."

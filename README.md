@@ -1,6 +1,6 @@
-# Textile ERP
+# EasyBilling Trading
 
-Purchase, wholesale sales, a sales counter (POS), stock and full accounting for a textile business: fabric by the meter with rolls and shades, sarees, dhotis and sized garments. India GST, one branch, run on the shop's own network.
+Purchase, wholesale sales, a sales counter (POS), stock and full accounting for a trading shop: steel and hardware by the kg or piece, with estimates, Coolie and Freight; textiles by the meter with rolls and shades, sarees, dhotis and sized garments. India GST, one branch, run on the shop's own network.
 
 - **Counter billing**: barcode scanning, split payments, hold and recall, returns as credit vouchers, shifts with cash in/out and close-out, 80 mm thermal receipts.
 - **Wholesale and purchase**: quotation → order → challan → invoice → return, purchase order → goods receipt → invoice; credit limits, agents and commission, IGST for other states.
@@ -23,8 +23,8 @@ You need the .NET 10 SDK, Node.js 22 or later, and PostgreSQL.
 
 ```powershell
 # API on http://localhost:5080. It creates and migrates the database on first start.
-cd backend/src/TextileErp.Api
-dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=textile_erp;Username=postgres;Password=<your password>"
+cd backend/src/TradingErp.Api
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=trading_erp;Username=postgres;Password=<your password>"
 dotnet run
 
 # Web app on http://localhost:5173 (in a second terminal)
@@ -58,10 +58,10 @@ it may use, any end date (yearly plans) and the one computer it runs on. The app
 ## Tests
 
 ```powershell
-# Unit tests always run. The API tests run when TEXTILE_ERP_TEST_DB points at a PostgreSQL server whose login can
+# Unit tests always run. The API tests run when TRADING_ERP_TEST_DB points at a PostgreSQL server whose login can
 # create databases; each run makes its own database and drops it. Never point it at a production server.
-$env:TEXTILE_ERP_TEST_DB = "Host=localhost;Port=5432;Username=postgres;Password=<test server password>"
-dotnet test backend/tests/TextileErp.Tests
+$env:TRADING_ERP_TEST_DB = "Host=localhost;Port=5432;Username=postgres;Password=<test server password>"
+dotnet test backend/tests/TradingErp.Tests
 
 # Browser tests, with the API running on a development database (they create items, customers and bills).
 cd frontend

@@ -23,7 +23,7 @@ export type ShiftReport = {
   cashSales: number; cashRefunds: number; cashIn: number; cashOut: number; expectedCash: number
 }
 
-const terminalKey = 'textile-erp-terminal'
+const terminalKey = 'trading-erp-terminal'
 
 /** The terminal this browser bills as (kept in this browser only) and its open shift. */
 export function usePosTerminal() {

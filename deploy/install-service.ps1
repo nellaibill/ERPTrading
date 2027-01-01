@@ -1,7 +1,7 @@
 #Requires -RunAsAdministrator
 <#
 .SYNOPSIS
-  Installs or upgrades the Textile ERP as a Windows service on the shop server.
+  Installs or upgrades the EasyBilling Trading as a Windows service on the shop server.
 
 .DESCRIPTION
   Run it from the published folder (made by publish.ps1), as Administrator.
@@ -9,7 +9,7 @@
   - First install: with -CreateDatabase it creates a PostgreSQL login and database for the app with a generated password
     (you type the PostgreSQL "postgres" password once); without it, you type the password of an existing login.
   - Writes appsettings.Production.json and App_Data\pgpass.conf, readable only by Administrators, SYSTEM and the service.
-  - Registers the "TextileErp" service (own low-privilege account, automatic delayed start, restarts on failure).
+  - Registers the "TradingErp" service (own low-privilege account, automatic delayed start, restarts on failure).
   - Opens the port in Windows Firewall for private and domain networks only.
   - Starts the service and checks it answers.
 
@@ -18,12 +18,12 @@
   .\deploy\install-service.ps1                            # upgrade: copy the new version, keep everything else
 #>
 param(
-    [string]$InstallDir = 'C:\TextileErp',
+    [string]$InstallDir = 'C:\TradingErp',
     [int]$Port = 5080,
     [string]$DbHost = 'localhost',
     [int]$DbPort = 5432,
-    [string]$Database = 'textile_erp',
-    [string]$DbUser = 'textile_erp',
+    [string]$Database = 'trading_erp',
+    [string]$DbUser = 'trading_erp',
     [switch]$CreateDatabase,
     [switch]$ResetDbPassword,
     [string]$PgBin
@@ -31,7 +31,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\common.ps1"
 $source = Resolve-Path (Join-Path $PSScriptRoot '..')
-if (-not (Test-Path (Join-Path $source 'TextileErp.Api.exe'))) { throw "Run this from the published folder (it must contain TextileErp.Api.exe)." }
+if (-not (Test-Path (Join-Path $source 'TradingErp.Api.exe'))) { throw "Run this from the published folder (it must contain TradingErp.Api.exe)." }
 $InstallDir = [IO.Path]::GetFullPath($InstallDir)
 $PgBin = Find-PgBin $PgBin
 $existing = Get-Service $ServiceName -ErrorAction SilentlyContinue
@@ -63,13 +63,13 @@ foreach ($d in 'App_Data', 'logs', 'backups') { New-Item -ItemType Directory -Fo
 # ---------------------------------------------------------------- 3. the service (created before the ACLs that name its account)
 if (-not $existing) {
     Write-Step "Registering the $ServiceName service"
-    New-Service -Name $ServiceName -BinaryPathName "`"$(Join-Path $InstallDir 'TextileErp.Api.exe')`"" -DisplayName 'Textile ERP' `
-        -Description 'Textile ERP web application and API' -StartupType Automatic | Out-Null
+    New-Service -Name $ServiceName -BinaryPathName "`"$(Join-Path $InstallDir 'TradingErp.Api.exe')`"" -DisplayName 'EasyBilling Trading' `
+        -Description 'EasyBilling Trading web application and API' -StartupType Automatic | Out-Null
 }
-& sc.exe config $ServiceName binPath= "`"$(Join-Path $InstallDir 'TextileErp.Api.exe')`"" start= delayed-auto obj= "$ServiceAccount" | Out-Null
+& sc.exe config $ServiceName binPath= "`"$(Join-Path $InstallDir 'TradingErp.Api.exe')`"" start= delayed-auto obj= "$ServiceAccount" | Out-Null
 & sc.exe failure $ServiceName reset= 86400 actions= restart/5000/restart/15000/restart/60000 | Out-Null
 # The service's own account cannot register its event log source, so do it here.
-if (-not [Diagnostics.EventLog]::SourceExists('TextileErp.Api')) { New-EventLog -LogName Application -Source 'TextileErp.Api' }
+if (-not [Diagnostics.EventLog]::SourceExists('TradingErp.Api')) { New-EventLog -LogName Application -Source 'TradingErp.Api' }
 $pgService = Get-Service 'postgresql*' -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($DbHost -in 'localhost', '127.0.0.1' -and $pgService) { & sc.exe config $ServiceName depend= $pgService.Name | Out-Null }
 
@@ -140,7 +140,7 @@ END `$`$;
 }
 
 # ---------------------------------------------------------------- 5. firewall
-$rule = "Textile ERP (TCP $Port)"
+$rule = "EasyBilling Trading (TCP $Port)"
 if (-not (Get-NetFirewallRule -DisplayName $rule -ErrorAction SilentlyContinue)) {
     Write-Step "Allowing TCP $Port through Windows Firewall (private and domain networks)"
     New-NetFirewallRule -DisplayName $rule -Direction Inbound -Protocol TCP -LocalPort $Port -Action Allow -Profile Private, Domain | Out-Null
@@ -162,7 +162,7 @@ if (-not $ok) {
 $ips = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
     Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | Select-Object -ExpandProperty IPAddress
 Write-Host ""
-Write-Host "Textile ERP is running (version $(Get-Content (Join-Path $InstallDir 'version.txt') -ErrorAction SilentlyContinue))." -ForegroundColor Green
+Write-Host "EasyBilling Trading is running (version $(Get-Content (Join-Path $InstallDir 'version.txt') -ErrorAction SilentlyContinue))." -ForegroundColor Green
 Write-Host "  On this computer:  http://localhost:$Port"
 foreach ($ip in $ips) { Write-Host "  On the shop network: http://${ip}:$Port" }
 if (-not $upgrade) {

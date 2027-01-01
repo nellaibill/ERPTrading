@@ -1,6 +1,6 @@
 # Shared helpers for the deploy scripts. Dot-source it:  . "$PSScriptRoot\common.ps1"
 
-$ServiceName = 'TextileErp'
+$ServiceName = 'TradingErp'
 $ServiceAccount = "NT SERVICE\$ServiceName"
 
 function Find-PgBin {
