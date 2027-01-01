@@ -34,6 +34,8 @@ const inputsOf = (d: TradeDoc) => JSON.stringify([
   d.lines.map((l) => [l.variantId, l.qty, l.rate, l.discountPercent, l.discountAmount]),
 ])
 
+/** The customer for cash sales to walk-ins, made by the app on every install. */
+const WALK_IN = 'Cash / Walk-in'
 /** Units sold by weight, where the bill also shows the pieces (sheets, rods). */
 const byWeight = (uom?: string) => ['KG', 'KGS', 'TON', 'QTL'].includes((uom ?? '').toUpperCase())
 /** Freight on the bill; older bills kept freight and other charges in one amount. */
@@ -105,7 +107,7 @@ export function DocumentEditor({ type, id, fromId }: { type: DocType; id: number
             ...cur,
             grossAmount: c.grossAmount, lineDiscount: c.lineDiscount, billDiscount: c.billDiscount, taxableAmount: c.taxableAmount,
             cgst: c.cgst, sgst: c.sgst, igst: c.igst, otherCharges: c.otherCharges, roundOff: c.roundOff, netAmount: c.netAmount,
-            isInterState: c.isInterState, placeOfSupply: c.placeOfSupply, partyGstin: c.partyGstin, partyAddress: c.partyAddress,
+            isInterState: c.isInterState, placeOfSupply: c.placeOfSupply, partyName: c.partyName, partyGstin: c.partyGstin, partyAddress: c.partyAddress,
             dueDate: cur.dueDate ?? c.dueDate, agentId: cur.agentId ?? c.agentId, agentCommissionPercent: c.agentCommissionPercent,
             lines: cur.lines.map((l, i) => ({
               ...l, taxableAmount: c.lines[i].taxableAmount, taxRate: c.lines[i].taxRate, cgst: c.lines[i].cgst,
@@ -180,19 +182,20 @@ export function DocumentEditor({ type, id, fromId }: { type: DocType; id: number
     }
   }
 
-  // A purchase bill paid on the spot: posting it also records the payment, so buying for cash is one screen.
-  const askPaid = type === 'PurchaseInvoice' && !!doc.partyId && can(P.AccountsPost)
+  // A bill paid on the spot: posting it also records the payment or receipt, so a cash sale or purchase is one screen.
+  const askPaid = (type === 'PurchaseInvoice' || type === 'SalesInvoice' || type === 'Estimate') && !!doc.partyId && can(P.AccountsPost)
+  const walkIn = doc.partyName === WALK_IN
   const post = () => {
-    let paid: 'later' | 'Cash' | 'Upi' | 'Bank' = 'later'
+    let paid: 'later' | 'Cash' | 'Upi' | 'Bank' = walkIn ? 'Cash' : 'later'
     modal.confirm({
       title: `Post this ${meta.title.toLowerCase()}?`,
       content: (
         <Space orientation="vertical" style={{ width: '100%' }}>
-          <span>A number is assigned{meta.stock !== 0 ? ', stock is updated' : ''}{['PurchaseInvoice', 'PurchaseReturn', 'SalesInvoice', 'SalesReturn'].includes(type) ? ' and accounts are posted' : ''}. Posted documents cannot be edited, only cancelled.</span>
+          <span>A number is assigned{meta.stock !== 0 ? ', stock is updated' : ''}{['PurchaseInvoice', 'PurchaseReturn', 'SalesInvoice', 'SalesReturn', 'Estimate'].includes(type) ? ' and accounts are posted' : ''}. Posted documents cannot be edited, only cancelled.</span>
           {askPaid && (
             <div>
-              <Typography.Text strong>Paid to the supplier now?</Typography.Text>
-              <Radio.Group defaultValue="later" optionType="button" style={{ display: 'flex', flexWrap: 'wrap', marginTop: 6 }}
+              <Typography.Text strong>{meta.purchase ? 'Paid to the supplier now?' : 'Received from the customer now?'}</Typography.Text>
+              <Radio.Group defaultValue={paid} optionType="button" style={{ display: 'flex', flexWrap: 'wrap', marginTop: 6 }}
                 onChange={(e) => { paid = e.target.value }}
                 options={[{ value: 'later', label: 'Not yet' }, { value: 'Cash', label: 'Cash' }, { value: 'Upi', label: 'UPI' }, { value: 'Bank', label: 'Bank' }]} />
             </div>
@@ -215,7 +218,7 @@ export function DocumentEditor({ type, id, fromId }: { type: DocType; id: number
         if (paid === 'later' || !posted.partyId || posted.netAmount <= 0) return void message.success(`Posted ${posted.docNo}`)
         try {
           await payNow(posted, paid)
-          message.success(`Posted ${posted.docNo} and recorded ₹${money(posted.netAmount)} paid by ${paid === 'Upi' ? 'UPI' : paid.toLowerCase()}`)
+          message.success(`Posted ${posted.docNo} and recorded ₹${money(posted.netAmount)} ${meta.purchase ? 'paid' : 'received'} by ${paid === 'Upi' ? 'UPI' : paid.toLowerCase()}`)
         } catch (e) {
           message.warning(`Posted ${posted.docNo}, but the payment was not recorded: ${errorText(e)} Enter it under Accounts → Vouchers.`, 8)
         }
@@ -223,16 +226,16 @@ export function DocumentEditor({ type, id, fromId }: { type: DocType; id: number
     })
   }
 
-  /** The payment voucher for a purchase bill paid in full on the spot: cash from the cash account, UPI or bank from the bank account. */
+  /** The payment (purchase) or receipt (sale) for a bill settled in full on the spot: cash in the cash account, UPI or bank in the bank account. */
   const payNow = async (posted: TradeDoc, mode: 'Cash' | 'Upi' | 'Bank') => {
     const accounts = (await api.get<Paged<{ id: number; code: string; group: string }>>('/accounts/ledgers', { type: 'CashBank', pageSize: 100, active: true })).items
     const account = mode === 'Cash'
       ? accounts.find((a) => a.code === 'CASH') ?? accounts.find((a) => a.group === 'Cash-in-Hand')
       : accounts.find((a) => a.code === 'BANK') ?? accounts.find((a) => a.group === 'Bank Accounts')
-    if (!account) throw new Error(`No ${mode === 'Cash' ? 'cash' : 'bank'} account to pay from.`)
+    if (!account) throw new Error(`No ${mode === 'Cash' ? 'cash' : 'bank'} account.`)
     await api.post('/accounts/vouchers', {
-      id: 0, type: 'Payment', date: posted.date, status: 'Posted', version: 0, cashBankAccountId: account.id, partyId: posted.partyId, accountId: null,
-      amount: posted.netAmount, mode, reference: posted.reference || posted.docNo, narration: `Paid against purchase ${posted.docNo}`, tdsAmount: 0, lines: [],
+      id: 0, type: meta.purchase ? 'Payment' : 'Receipt', date: posted.date, status: 'Posted', version: 0, cashBankAccountId: account.id, partyId: posted.partyId, accountId: null,
+      amount: posted.netAmount, mode, reference: posted.reference || posted.docNo, narration: meta.purchase ? `Paid against purchase ${posted.docNo}` : `Received against ${meta.title.toLowerCase()} ${posted.docNo}`, tdsAmount: 0, lines: [],
     })
     qc.invalidateQueries({ queryKey: ['vouchers'] })
   }
@@ -323,6 +326,13 @@ export function DocumentEditor({ type, id, fromId }: { type: DocType; id: number
           <Typography.Text type="secondary">{partyType}</Typography.Text>
           <EntitySelect url="/masters/parties" params={{ type: partyType }} value={doc.partyId} disabled={!editable || doc.lines.some((l) => l.sourceLineId)}
             onChange={(v) => set({ partyId: v, dueDate: null, agentId: null })} autoFocus={!doc.partyId} />
+          {editable && !meta.purchase && (type === 'SalesInvoice' || type === 'Estimate') && !walkIn && !doc.lines.some((l) => l.sourceLineId) && (
+            <Button size="small" type="link" style={{ paddingInline: 0 }} onClick={async () => {
+              const found = (await api.get<Paged<{ id: number; name: string }>>('/masters/parties', { search: WALK_IN, pageSize: 5 })).items.find((p) => p.name === WALK_IN)
+              if (found) set({ partyId: found.id, partyName: WALK_IN, dueDate: null, agentId: null })
+              else message.warning('The Cash / Walk-in customer is missing: add a customer with that name.')
+            }}>Cash / walk-in customer</Button>
+          )}
           {doc.partyId && (
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               {[doc.partyAddress, doc.partyGstin && `GSTIN ${doc.partyGstin}`, doc.placeOfSupply && `${stateName(doc.placeOfSupply)}`].filter(Boolean).join(' · ')}

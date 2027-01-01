@@ -63,7 +63,8 @@ public static class TaxRules
     }
 }
 
-public enum ItemKind { Piece, Fabric }
+/// <summary>Service: a charge on the bill (cutting, labour) that never moves stock.</summary>
+public enum ItemKind { Piece, Fabric, Service }
 
 public class Item : AuditableEntity
 {

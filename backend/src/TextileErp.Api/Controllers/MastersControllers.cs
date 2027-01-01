@@ -95,3 +95,18 @@ public class CompanyController(CompanyService company, ICurrentUser user) : ApiC
         return company.UpdateAsync(dto, ct);
     }
 }
+
+/// <summary>"Today's rates": many items' rates on one page.</summary>
+[Route("api/v1/masters/rates")]
+public class RatesController(RateListService rates) : ApiController
+{
+    [HttpGet]
+    public Task<List<RateRow>> List([FromQuery] string? search, [FromQuery] long? categoryId, CancellationToken ct) => rates.ListAsync(search, categoryId, ct);
+
+    [HttpPut]
+    public async Task<object> Save(List<RateChange> changes, CancellationToken ct)
+    {
+        var (changed, mrpRaised) = await rates.SaveAsync(changes, ct);
+        return new { changed, mrpRaised };
+    }
+}

@@ -38,7 +38,7 @@ public class LedgerAccountService(IAppDbContext db, IEnumerable<IValidator<Ledge
         null or "" => q,
         "CashBank" => q.Where(x => x.Group == AccountGroups.Cash || x.Group == AccountGroups.Bank),
         "Expense" => q.Where(x => (x.Type == AccountType.Expense && x.Code != SystemAccounts.Purchase && x.Code != SystemAccounts.PurchaseReturn)
-                                  || x.Group == AccountGroups.FixedAssets),
+                                  || x.Group == AccountGroups.FixedAssets || x.Code == AccountCodes.DrawingsCode),
         "Bank" => q.Where(x => x.Group == AccountGroups.Bank),
         "NotParty" => q.Where(x => x.Code != SystemAccounts.Debtors && x.Code != SystemAccounts.Creditors),
         var g => q.Where(x => x.Group == g),
@@ -213,7 +213,9 @@ public class VoucherService(IAppDbContext db, ICurrentUser user, FinancialYearSe
                 foreach (var (acc, amt, note) in items)
                 {
                     var a = Account(acc, "expense account");
-                    if (a.Type != AccountType.Expense && a.Type != AccountType.Asset) throw new DomainException($"{a.Name} is not an expense account.");
+                    // The owner's personal spending goes through the same screen, to Drawings (it is not a shop expense).
+                    if (a.Type != AccountType.Expense && a.Type != AccountType.Asset && a.Code != AccountCodes.DrawingsCode)
+                        throw new DomainException($"{a.Name} is not an expense account.");
                     if (a.IsCashOrBank) throw new DomainException("Use a contra voucher to move money between cash and bank.");
                     Add(a.Id, null, amt, 0, note);
                 }
@@ -284,4 +286,11 @@ public class VoucherService(IAppDbContext db, ICurrentUser user, FinancialYearSe
         await tx.CommitAsync(ct);
         return await GetAsync(id, ct);
     }
+}
+
+/// <summary>Account codes the screens and services refer to by name.</summary>
+public static class AccountCodes
+{
+    /// <summary>The owner's personal spending: paid out of the shop, taken from the capital, not an expense in profit.</summary>
+    public const string DrawingsCode = "DRAWINGS";
 }

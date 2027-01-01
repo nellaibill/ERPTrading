@@ -20,10 +20,24 @@ internal static class StockSql
 
 public class StockSummaryReport(IAppDbContext db) : IReport
 {
+    /// <summary>
+    /// Pieces in stock per variant, from the pieces on posted bills: in on purchases and sales returns, out on sales, challans and
+    /// estimates. A line made from a goods receipt or challan does not count again, as its stock moved there.
+    /// </summary>
+    private const string PiecesSql = """
+        SELECT l.variant_id, SUM(l.pieces * CASE WHEN d.type IN ('PurchaseInvoice', 'GoodsReceipt', 'SalesReturn') THEN 1 ELSE -1 END) AS pcs
+        FROM trade_lines l JOIN trade_documents d ON d.id = l.trade_document_id
+        LEFT JOIN trade_lines sl ON sl.id = l.source_line_id LEFT JOIN trade_documents sd ON sd.id = sl.trade_document_id
+        WHERE d.status = 'Posted' AND l.pieces <> 0 AND d.date <= $1 AND ($2::bigint IS NULL OR d.location_id = $2)
+          AND d.type IN ('PurchaseInvoice', 'GoodsReceipt', 'PurchaseReturn', 'SalesInvoice', 'SalesReturn', 'DeliveryChallan', 'Estimate')
+          AND COALESCE(sd.type, '') NOT IN ('GoodsReceipt', 'DeliveryChallan')
+        GROUP BY l.variant_id
+        """;
+
     public string Key => "stock-summary";
     public string Title => "Stock summary";
     public string Group => "Inventory";
-    public string Description => "Quantity and value of every item on a date (valued at weighted-average cost).";
+    public string Description => "Quantity and value of every item on a date (valued at weighted-average cost), with pieces where bills carry them.";
     public string Permission => Permissions.ReportsView;
     public IReadOnlyList<ReportParam> Params => [new("asOf", "As on", "date"), StockSql.Location, StockSql.Category, new("showZero", "Include zero stock", "bool")];
 
@@ -35,16 +49,21 @@ public class StockSummaryReport(IAppDbContext db) : IReport
                    CASE WHEN COALESCE(SUM(m.qty_in - m.qty_out), 0) <> 0 THEN ROUND({StockSql.Value} / SUM(m.qty_in - m.qty_out), 2)
                         ELSE ROUND({StockSql.Cost}, 2) END AS rate,
                    ROUND({StockSql.Value}, 2) AS value, v.sale_price AS mrp,
-                   ROUND(COALESCE(SUM(m.qty_in - m.qty_out), 0) * v.sale_price, 2) AS "saleValue"
+                   ROUND(COALESCE(SUM(m.qty_in - m.qty_out), 0) * v.sale_price, 2) AS "saleValue", COALESCE(MAX(p.pcs), 0) AS pcs
             FROM item_variants v JOIN items i ON i.id = v.item_id JOIN categories c ON c.id = i.category_id JOIN uoms u ON u.id = i.uom_id
             LEFT JOIN stock_movements m ON m.variant_id = v.id AND m.date <= $1 AND ($2::bigint IS NULL OR m.location_id = $2)
-            WHERE ($3::bigint IS NULL OR i.category_id = $3)
+            LEFT JOIN ({PiecesSql}) p ON p.variant_id = v.id
+            WHERE ($3::bigint IS NULL OR i.category_id = $3) AND i.kind <> 'Service'
             GROUP BY i.code, i.name, v.id, v.size, v.color, v.sku, c.name, u.code, v.avg_cost, v.purchase_price, v.sale_price
             HAVING $4 OR COALESCE(SUM(m.qty_in - m.qty_out), 0) <> 0
             ORDER BY c.name, i.name, v.sku
             """, ct, a.AsOf, a.Id("locationId"), a.Id("categoryId"), a.Flag("showZero"));
+        // Pieces show only for shops whose bills carry them (sheets, rods sold by weight).
+        var pieces = rows.Any(r => r.Dec("pcs") != 0);
+        if (!pieces) foreach (var r in rows) r.Remove("pcs");
         return new ReportResult(Title, $"As on {a.AsOf:dd-MM-yyyy}",
             [new("code", "Code"), new("item", "Item"), new("sku", "SKU"), new("category", "Category"), new("uom", "Unit"), new("qty", "Stock", ColType.Qty, true),
+             .. pieces ? [new ReportColumn("pcs", "Pcs", ColType.Qty, true)] : Array.Empty<ReportColumn>(),
              new("rate", "Cost rate", ColType.Money), new("value", "Stock value", ColType.Money, true), new("mrp", "Sale price", ColType.Money),
              new("saleValue", "Value at sale price", ColType.Money, true)], rows);
     }

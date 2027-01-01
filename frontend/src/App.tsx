@@ -16,6 +16,7 @@ const company = () => import('./pages/admin/CompanyPage')
 const dashboard = () => import('./pages/DashboardPage')
 const masters = () => import('./pages/masters/SimpleMasters')
 const items = () => import('./pages/masters/ItemsPage')
+const rates = () => import('./pages/masters/RatesPage')
 const taxPrice = () => import('./pages/masters/TaxAndPricePages')
 const labels = () => import('./pages/inventory/LabelsPage')
 
@@ -24,6 +25,7 @@ export const routes: { path: string; Component: ComponentType }[] = [
   { path: '/', Component: page(dashboard, 'DashboardPage') },
   // Phase 1: setup & masters
   { path: '/masters/items', Component: page(items, 'ItemsPage') },
+  { path: '/masters/rates', Component: page(rates, 'RatesPage') },
   { path: '/masters/categories', Component: page(masters, 'CategoriesPage') },
   { path: '/masters/brands', Component: page(masters, 'BrandsPage') },
   { path: '/masters/uoms', Component: page(masters, 'UomsPage') },

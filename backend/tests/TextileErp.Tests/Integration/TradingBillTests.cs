@@ -1,4 +1,7 @@
 using System.Text.Json;
+using System.Net.Http.Json;
+using TextileErp.Application.Accounts;
+using TextileErp.Application.Masters;
 using TextileErp.Application.Reports;
 using TextileErp.Application.Trade;
 using TextileErp.Domain;
@@ -81,6 +84,43 @@ public class TradingBillTests(ApiFixture api)
         Assert.Equal(14m, ((JsonElement)total["pieces"]!).GetDecimal());
         Assert.Equal(73000m, ((JsonElement)total["value"]!).GetDecimal());       // 500 × 70 + 500 × 76
         Assert.Equal(pi.NetAmount, ((JsonElement)total["owed"]!).GetDecimal());
+    }
+
+    [DbFact]
+    public async Task Walk_in_estimate_with_a_service_charge_pieces_in_stock_drawings_and_todays_rates()
+    {
+        var shop = await api.ShowroomAsync();
+        var walkIn = await api.IdAsync("parties", "code", "WALKIN");
+        var plate = await api.CreateItemAsync("GST 18%", purchase: 70, sale: 80, uom: "KG");
+        var cutting = await api.CreateItemAsync("GST 18%", purchase: 0, sale: 150, kind: ItemKind.Service, uom: "PCS");
+        var v = plate.Variants[0].Id;
+        await api.PostDocAsync(Doc(DocType.PurchaseInvoice, shop, (await api.CreatePartyAsync(PartyType.Supplier, "33")).Id, api.Today,
+            Line(v, 500, 70) with { Pieces = 14 }));
+
+        // A walk-in's estimate with a cutting charge: the charge moves no stock.
+        var est = await api.PostDocAsync(Doc(DocType.Estimate, shop, walkIn, api.Today, Line(v, 140, 80) with { Pieces = 4 }, Line(cutting.Variants[0].Id, 2, 150)));
+        Assert.Equal(11500m, est.NetAmount);                                  // 140 × 80 + 2 × 150
+        Assert.Equal(360m, await api.StockAsync(v));
+        Assert.Equal(0m, await api.StockAsync(cutting.Variants[0].Id));
+
+        var summary = await api.GetAsync<ReportResult>("reports/stock-summary");
+        var row = summary.Rows.Single(r => r["item"]!.ToString()!.StartsWith(plate.Name));
+        Assert.Equal(10m, ((JsonElement)row["pcs"]!).GetDecimal());           // 14 bought, 4 sold
+        Assert.DoesNotContain(summary.Rows, r => r["item"]!.ToString()!.StartsWith(cutting.Name));
+
+        // The owner's personal spending goes through the expense screen, to Drawings.
+        var cash = await api.IdAsync("ledger_accounts", "code", "CASH");
+        var drawings = await api.IdAsync("ledger_accounts", "code", "DRAWINGS");
+        var tea = await api.IdAsync("ledger_accounts", "code", "TEA");
+        await api.PostAsync<VoucherDto>("accounts/vouchers", new VoucherDto(0, VoucherType.Expense, null, api.Today, DocStatus.Draft, cash, null, null, null, null,
+            0, PaymentMode.Cash, null, "Home and tea", [new VoucherLineDto(drawings, null, null, null, 2000, 0, null), new VoucherLineDto(tea, null, null, null, 150, 0, null)], null, null, 0));
+
+        // Today's rates: one page, only the edited rate changes.
+        var rates = await api.GetAsync<List<RateRow>>($"masters/rates?search={Uri.EscapeDataString(plate.Name)}");
+        Assert.Equal(80m, rates.Single().SalePrice);
+        var r = await api.Client.PutAsJsonAsync("masters/rates", new[] { new RateChange(v, 84, 82, 72) }, Json);
+        r.EnsureSuccessStatusCode();
+        Assert.Equal(84m, (await api.GetAsync<List<RateRow>>($"masters/rates?search={Uri.EscapeDataString(plate.Name)}")).Single().SalePrice);
     }
 
     private async Task<decimal> BalanceAsync(long partyId) =>

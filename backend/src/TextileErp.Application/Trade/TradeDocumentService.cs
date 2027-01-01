@@ -216,6 +216,12 @@ public partial class TradeDocumentService(IAppDbContext db, ICurrentUser user, F
         var billedReceipts = new List<TradeLine>();
         foreach (var l in e.Lines)
         {
+            // Service lines (cutting, labour) are charges: no stock, no cost of goods.
+            if (l.Variant!.Item!.Kind == ItemKind.Service)
+            {
+                if (!e.Info.IsPurchase) l.CostRate = 0;
+                continue;
+            }
             // Remember the latest landed cost as the item's purchase price (an invoice may add freight to a receipt).
             if (e.Type is DocType.GoodsReceipt or DocType.PurchaseInvoice && l.CostRate > 0) l.Variant!.PurchasePrice = Money.R2(l.CostRate);
             // Sales keep the cost at the time of sale (the average cost), for margin reports.

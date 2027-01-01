@@ -174,7 +174,8 @@ export function itemFields(company: Company | undefined, qtyLabel?: string): Fie
     { name: 'name', label: 'Item name', required: true, span: 12 },
     { name: 'categoryId', label: 'Category', type: 'entity', url: '/masters/categories', required: true, span: 6 },
     { name: 'kind', label: 'Sold as', type: 'select', span: 6, required: true, options: [
-      { value: 'Piece', label: 'Pieces (saree, dhoti, garment)' }, { value: 'Fabric', label: 'Fabric by length' }] },
+      { value: 'Piece', label: 'Goods (pieces, kg…)' }, { value: 'Fabric', label: 'Fabric by length' },
+      { value: 'Service', label: 'Service / charge (no stock)' }] },
     { name: 'taxGroupId', label: 'GST', type: 'entity', url: '/masters/tax-groups', required: true, span: 6 },
     // The shop's own extra details, named in Company & settings: the owner asked for them, so they stay on top.
     ...(['itemField1', 'itemField2', 'itemField3'] as const).flatMap((k, i) => company?.[k]

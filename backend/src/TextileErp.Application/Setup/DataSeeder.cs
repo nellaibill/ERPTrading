@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using TextileErp.Application.Accounts;
 using TextileErp.Domain;
 using P = TextileErp.Domain.Permissions;
 
@@ -14,6 +15,18 @@ public partial class DataSeeder(IAppDbContext db, IPasswordHasher<User> hasher, 
         await SeedMastersAsync(ct);
         await SeedAccountsAsync(ct);
         await SeedPosAsync(ct);
+        await SeedWalkInAsync(ct);
+    }
+
+    /// <summary>The customer code of cash sales to walk-ins: bills and estimates with no named customer.</summary>
+    public const string WalkInCode = "WALKIN";
+
+    private async Task SeedWalkInAsync(CancellationToken ct)
+    {
+        const string name = "Cash / Walk-in";
+        if (await db.Set<Party>().AnyAsync(p => p.Code == WalkInCode || p.Name == name, ct)) return;
+        db.Set<Party>().Add(new Party { Code = WalkInCode, Name = name, Type = PartyType.Customer });
+        await db.SaveChangesAsync(ct);
     }
 
     private async Task SeedPosAsync(CancellationToken ct)
@@ -64,6 +77,8 @@ public partial class DataSeeder(IAppDbContext db, IPasswordHasher<User> hasher, 
             ("STITCHING", "Stitching & Alteration Charges", AccountGroups.DirectExpenses),
             ("BANK_CHARGES", "Bank Charges", AccountGroups.IndirectExpenses),
             ("GENERAL_EXP", "General Expenses", AccountGroups.IndirectExpenses),
+            ("TEA", "Tea & Refreshments", AccountGroups.IndirectExpenses),
+            (AccountCodes.DrawingsCode, "Drawings (personal)", AccountGroups.Capital),
             ("DISCOUNT_RECD", "Discount Received", AccountGroups.IndirectIncomes),
         ];
         var types = AccountGroups.All.ToDictionary(x => x.Group, x => x.Type);

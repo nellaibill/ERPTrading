@@ -71,6 +71,7 @@ export const menu: MenuGroup[] = [
     icon: <DatabaseOutlined />,
     children: [
       { path: '/masters/items', label: 'Items', perm: P.MastersView },
+      { path: '/masters/rates', label: "Today's rates", perm: P.MastersView },
       { path: '/inventory/stock', label: 'Stock enquiry', perm: P.InventoryView },
       { path: '/inventory/journals/Opening', label: 'Opening stock', perm: P.InventoryView },
       { path: '/inventory/labels', label: 'Barcode labels', perm: P.InventoryView },
